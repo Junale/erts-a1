@@ -1,9 +1,9 @@
 #ifndef ERTS_EXAM_ALGORITHM_PIPE_HPP
 #define ERTS_EXAM_ALGORITHM_PIPE_HPP
 
-#include "ActivationQueue.hpp"
+#include "active_object/ActivationQueue.hpp"
+#include "active_object/Scheduler.hpp"
 #include "ResultFilter.hpp"
-#include "Scheduler.hpp"
 
 #include <future>
 #include <list>

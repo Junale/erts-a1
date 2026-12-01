@@ -1,5 +1,5 @@
 #include "ResultFilter.hpp"
-#include "CommunicationHandler.hpp"
+#include "communication/CommunicationHandler.hpp"
 
 #include <stdexcept>
 

@@ -1,5 +1,5 @@
 #include "CommunicationHandler.hpp"
-#include "Base64DecoderPipe.hpp"
+#include "decoder/Base64DecoderPipe.hpp"
 #include "ErrorHandler.hpp"
 
 #include <exception>

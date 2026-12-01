@@ -1,4 +1,4 @@
-#include "CommunicationHandler.hpp"
+#include "communication/CommunicationHandler.hpp"
 
 #include <cppcodec/base64_rfc4648.hpp>
 

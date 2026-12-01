@@ -6,8 +6,14 @@ The architecture, class, and behaviour diagrams are in
 [docs/mermaid -diagrams.md](docs/mermaid%20-diagrams.md).
 
 ARM headers declare the classes; matching `.cpp` files contain their implementations.
-Start at `handleRequest()` in [CommunicationHandler.cpp](src/arm/CommunicationHandler.cpp)
+Start at `handleRequest()` in [CommunicationHandler.cpp](src/arm/communication/CommunicationHandler.cpp)
 to follow the pipeline. Stages call the next stage directly, without callbacks.
+
+The ARM source is grouped by responsibility, with headers beside their implementations:
+- `src/arm/communication`: request/response handling and error reporting.
+- `src/arm/decoder`: Base64 decoding and input validation.
+- `src/arm/algorithm`: algorithm pipe, software/hardware requests, and result validation.
+- `src/arm/active_object`: scheduler, activation queue, and base request class.
 
 ## Build and run
 

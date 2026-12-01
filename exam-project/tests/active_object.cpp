@@ -1,5 +1,5 @@
-#include "AlgorithmPipe.hpp"
-#include "Scheduler.hpp"
+#include "algorithm/AlgorithmPipe.hpp"
+#include "active_object/Scheduler.hpp"
 #include "hls_simple.hpp"
 
 #include <algorithm>
