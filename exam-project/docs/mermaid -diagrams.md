@@ -226,24 +226,30 @@ sequenceDiagram
     participant ResultFilter
     participant ErrorHandler
 
-    Main->>CommunicationHandler: handleRequests()
-    Main->>CommunicationHandler: handleResponses()
+    Main->>CommunicationHandler: run()
+    Note over CommunicationHandler: Starts request and response workers
 
-    loop
-        CommunicationHandler->>Base64DecoderPipe: handle(data)
-        Base64DecoderPipe->>Base64DecoderFilter: handle(data)
-        Base64DecoderFilter->>AlgorithmPipe: handle(data)
-        AlgorithmPipe->>ResultFilter: handle(data)
-        ResultFilter-->>CommunicationHandler: sendResponse(data)
-        
+    par Request worker
+        loop
+            CommunicationHandler->>Base64DecoderPipe: handle(data)
+            Base64DecoderPipe->>Base64DecoderFilter: handle(data)
+            Base64DecoderFilter->>AlgorithmPipe: handle(data)
+            AlgorithmPipe->>ResultFilter: handle(data)
+            ResultFilter-->>CommunicationHandler: sendResponse(data)
 
-        alt Error Occurs in Base64DecoderFilter
-            Base64DecoderFilter->>ErrorHandler: report(error)
-            ErrorHandler-->>CommunicationHandler: sendResponse(error)
+            alt Error Occurs in Base64DecoderFilter
+                Base64DecoderFilter->>ErrorHandler: report(error)
+                ErrorHandler-->>CommunicationHandler: sendResponse(error)
+            end
+            alt Error Occurs in ResultFilter
+                ResultFilter->>ErrorHandler: report(error)
+                ErrorHandler-->>CommunicationHandler: sendResponse(error)
+            end
         end
-        alt Error Occurs in ResultFilter
-            ResultFilter->>ErrorHandler: report(error)
-            ErrorHandler-->>CommunicationHandler: sendResponse(error)
+    and Response worker
+        loop
+            CommunicationHandler->>CommunicationHandler: dequeue(responseQueue)
+            CommunicationHandler->>CommunicationHandler: output response
         end
     end
 

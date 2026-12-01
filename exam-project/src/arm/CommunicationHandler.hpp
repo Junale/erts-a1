@@ -7,6 +7,7 @@
 #include <queue>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
 
 class CommunicationHandler {
@@ -30,6 +31,14 @@ public:
 
     void handleRequests();
 
+    void run()
+    {
+        std::thread requests(&CommunicationHandler::handleRequests, this);
+        std::thread responses(&CommunicationHandler::handleResponses, this);
+        requests.join();
+        responses.join();
+    }
+
     void sendResponse(const std::string& data)
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -40,6 +49,7 @@ public:
     void handleResponses()
     {
         for (;;) {
+            // Replace console output with UART transmission when the hardware path is ready.
             std::cout << dequeue(responseQueue_) << std::endl;
         }
     }
@@ -68,6 +78,7 @@ private:
 inline void CommunicationHandler::handleRequests()
 {
     for (;;) {
+        // Replace queue input with a complete-message UART read when the hardware path is ready.
         const std::string data = dequeue(requestQueue_);
         try {
             Base64DecoderPipe::instance().handle(data);
