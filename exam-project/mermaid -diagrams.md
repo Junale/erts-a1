@@ -33,17 +33,17 @@ class ZYBO
             hideEmptyMembersBox: true
 ---
 classDiagram
-    class UART
+    class CommunicationHandler
     class Base64Decoder
     class SecretAlgorithm
     class ResultFilter
     class ErrorHandler
 
-    UART --> Base64Decoder : sends base64 encoded data to
+    CommunicationHandler --> Base64Decoder : sends base64 encoded data to
     Base64Decoder --> SecretAlgorithm : sends decoded data to
     SecretAlgorithm --> ResultFilter : sends most frequent word(s) to
-    ResultFilter --> UART : sends result to
-    ErrorHandler --> UART : sends error to
+    ResultFilter --> CommunicationHandler : sends result to
+    ErrorHandler --> CommunicationHandler : sends error to
 
     Base64Decoder --> ErrorHandler : sends error to
     ResultFilter --> ErrorHandler : sends error to
@@ -55,14 +55,14 @@ classDiagram
     title: Architecture Behavioral Activity Diagram
 ---
 flowchart TB
-    A[Receive SecretMessage Over UART] --> B[Base64 decode SecretMessage]
+    A[Receive SecretMessage from CommunicationHandler] --> B[Base64 decode SecretMessage]
     B --> C{Decoding Successful?}
     C -->|No| F[Report Error]
     C -->|Yes| G[Find Most Frequent Word]
     G --> I{Is one word the most frequent?}
     I -->|No| F[Report Error]
     I -->|Yes| J[Report Most Frequent Word]
-    J --> K[Send Most Frequent Word Over UART]
+    J --> K[Send Most Frequent Word from CommunicationHandler]
 ```
 
 ```mermaid
@@ -85,11 +85,11 @@ flowchart LR
 
         subgraph ARM["ARM (processor)"]
             direction TB
-            UART["UART (component)"]
+            CommunicationHandler["CommunicationHandler (component)"]
             Base64Decoder["Base64Decoder (component)"]
             ResultFilter["ResultFilter (component)"]
             ErrorHandler["ErrorHandler (component)"]
-            UART ~~~ Base64Decoder ~~~ ResultFilter ~~~ ErrorHandler
+            CommunicationHandler ~~~ Base64Decoder ~~~ ResultFilter ~~~ ErrorHandler
         end
 
         FPGA -->|Memory bus| ARM
@@ -114,13 +114,13 @@ flowchart LR
 
         subgraph ARM["ARM (processor)"]
             direction TB
-            UART["UART (component)"]
+            CommunicationHandler["CommunicationHandler (component)"]
             Base64Decoder["Base64Decoder (component)"]
             SecretAlgorithm["SecretAlgorithm (component)"]
             ResultFilter["ResultFilter (component)"]
             ErrorHandler["ErrorHandler (component)"]
 
-            UART ~~~ Base64Decoder ~~~ SecretAlgorithm ~~~ ResultFilter ~~~ ErrorHandler
+            CommunicationHandler ~~~ Base64Decoder ~~~ SecretAlgorithm ~~~ ResultFilter ~~~ ErrorHandler
         end
 
         FPGA ---|Memory bus| ARM
@@ -137,7 +137,7 @@ flowchart LR
 ---
 classDiagram
     direction BT
-    class UART {
+    class CommunicationHandler {
         <<singleton>>
     }
     class ErrorHandler {
@@ -154,7 +154,7 @@ classDiagram
         + handle(data): void
     }
 
-    ErrorHandler --> UART
+    ErrorHandler --> CommunicationHandler
     Base64DecoderFilter "*" --> "1" ErrorHandler
     ResultFilter "*" --> "1" ErrorHandler
 
@@ -167,7 +167,11 @@ classDiagram
             hideEmptyMembersBox: true
 ---
 classDiagram
-    class UART
+    class CommunicationHandler{
+        - responseQueue: ResponseQueue
+        + handleRequest(request)
+        + handleResponse(response)
+    }
     class Base64DecoderPipe{
         <<singleton>>
         - filters: Base64DecoderFilter[]
@@ -195,11 +199,11 @@ classDiagram
         + handle(data): void
     }
 
-    UART --> Base64DecoderPipe
+    CommunicationHandler --> Base64DecoderPipe
     Base64DecoderPipe "1" --> "*" Base64DecoderFilter
     Base64DecoderFilter "*" --> "1" AlgorithmPipe
     AlgorithmPipe "1" --> "*" ResultFilter
-    ResultFilter --> UART
+    ResultFilter --> CommunicationHandler
 
 ```
 
