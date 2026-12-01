@@ -5,6 +5,10 @@
 The architecture, class, and behaviour diagrams are in
 [docs/mermaid -diagrams.md](docs/mermaid%20-diagrams.md).
 
+ARM headers declare the classes; matching `.cpp` files contain their implementations.
+Start at `handleRequest()` in [CommunicationHandler.cpp](src/arm/CommunicationHandler.cpp)
+to follow the pipeline. Stages call the next stage directly, without callbacks.
+
 ## Build and run
 
 Run these commands from the repository root with CMake, Git, and a C++17 compiler
@@ -22,10 +26,10 @@ frequent word, or an error if words tie. Stop it with Ctrl+C.
 ## Request validation
 
 The decoder pipe forwards to its filter, which decodes Base64, validates the
-text, and calls `AlgorithmPipe` directly. Invalid input throws a validation
-exception; `CommunicationHandler::handleRequest()` reports it once through
-`ErrorHandler`. Integration tests use this same request path and read the
-response queue, without replacing pipeline stages with callbacks.
+text, and calls `AlgorithmPipe` directly. Decoder and result validation failures
+throw exceptions. `CommunicationHandler::handleRequest()` reports pipeline
+exceptions once through `ErrorHandler`. Integration tests use this same request
+path and read the response queue, without replacing pipeline stages with callbacks.
 
 ## Algorithm execution
 
@@ -36,8 +40,8 @@ Scheduler destruction closes the queue, finishes pending requests, and joins
 the worker. Request failures propagate through their futures.
 
 The software algorithm counts words without regard to ASCII letter case and
-returns every word tied for the highest frequency. `ResultFilter` reports an
-error unless there is exactly one winner.
+returns every word tied for the highest frequency. `ResultFilter` forwards a
+single nonempty winner to the response queue; otherwise it throws a validation error.
 
 The original [HLS implementation](src/hls/hls.cpp) is unchanged.
 [hls_simple.cpp](src/hls/hls_simple.cpp) is a separate HLS top function,

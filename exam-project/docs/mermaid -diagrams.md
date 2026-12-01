@@ -45,8 +45,7 @@ classDiagram
     ResultFilter --> CommunicationHandler : sends result to
     ErrorHandler --> CommunicationHandler : sends error to
 
-    Base64Decoder --> ErrorHandler : sends error to
-    ResultFilter --> ErrorHandler : sends error to
+    CommunicationHandler --> ErrorHandler : reports pipeline errors
 
 ```
 
@@ -162,7 +161,8 @@ classDiagram
 
     ErrorHandler --> CommunicationHandler
     CommunicationHandler --> ErrorHandler : reports request exceptions
-    ResultFilter "*" --> "1" ErrorHandler
+    Base64DecoderFilter ..> CommunicationHandler : validation exception through pipeline
+    ResultFilter ..> CommunicationHandler : validation exception through pipeline
 
 ```
 ```mermaid
@@ -237,19 +237,24 @@ sequenceDiagram
         loop
             CommunicationHandler->>Base64DecoderPipe: handle(data)
             Base64DecoderPipe->>Base64DecoderFilter: handle(data)
-            Base64DecoderFilter->>AlgorithmPipe: handle(data)
-            AlgorithmPipe->>ResultFilter: handle(data)
-            ResultFilter-->>CommunicationHandler: sendResponse(data)
-
-            alt Error Occurs in Base64DecoderFilter
+            alt Invalid encoded or decoded message
                 Base64DecoderFilter-->>Base64DecoderPipe: throw validation error
                 Base64DecoderPipe-->>CommunicationHandler: propagate validation error
                 CommunicationHandler->>ErrorHandler: report(error)
                 ErrorHandler-->>CommunicationHandler: sendResponse(error)
-            end
-            alt Error Occurs in ResultFilter
-                ResultFilter->>ErrorHandler: report(error)
-                ErrorHandler-->>CommunicationHandler: sendResponse(error)
+            else Valid message
+                Base64DecoderFilter->>AlgorithmPipe: handle(data)
+                AlgorithmPipe->>ResultFilter: handle(data)
+                alt Exactly one nonempty winner
+                    ResultFilter-->>CommunicationHandler: sendResponse(word)
+                else Invalid result
+                    ResultFilter-->>AlgorithmPipe: throw validation error
+                    AlgorithmPipe-->>Base64DecoderFilter: propagate validation error
+                    Base64DecoderFilter-->>Base64DecoderPipe: propagate validation error
+                    Base64DecoderPipe-->>CommunicationHandler: propagate validation error
+                    CommunicationHandler->>ErrorHandler: report(error)
+                    ErrorHandler-->>CommunicationHandler: sendResponse(error)
+                end
             end
         end
     and Response worker

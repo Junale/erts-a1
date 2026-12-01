@@ -5,11 +5,7 @@
 
 class ErrorHandler {
 public:
-    static ErrorHandler& instance()
-    {
-        static ErrorHandler handler;
-        return handler;
-    }
+    static ErrorHandler& instance();
 
     ErrorHandler(const ErrorHandler&) = delete;
     ErrorHandler& operator=(const ErrorHandler&) = delete;
@@ -19,12 +15,5 @@ public:
 private:
     ErrorHandler() = default;
 };
-
-#include "CommunicationHandler.hpp"
-
-inline void ErrorHandler::report(const std::string& error)
-{
-    CommunicationHandler::instance().sendResponse("ERROR: " + error);
-}
 
 #endif

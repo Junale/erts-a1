@@ -5,14 +5,10 @@
 #include <future>
 #include <list>
 #include <string>
-#include <utility>
 
 class AlgorithmMethodRequest {
 public:
-    AlgorithmMethodRequest(std::string data, std::promise<std::list<std::string>> promise)
-        : data_(std::move(data)), promise_(std::move(promise))
-    {
-    }
+    AlgorithmMethodRequest(std::string data, std::promise<std::list<std::string>> promise);
 
     virtual ~AlgorithmMethodRequest() = default;
 
@@ -21,10 +17,7 @@ public:
 
     virtual void execute() = 0;
 
-    void setException(std::exception_ptr error)
-    {
-        promise_.set_exception(error);
-    }
+    void setException(std::exception_ptr error);
 
 protected:
     std::string data_;

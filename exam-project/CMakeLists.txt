@@ -14,8 +14,17 @@ endif()
 find_package(Threads REQUIRED)
 
 add_library(secret_message STATIC
-    src/arm/Base64DecoderPipe.cpp
+    src/arm/ActivationQueue.cpp
+    src/arm/AlgorithmMethodRequest.cpp
+    src/arm/AlgorithmPipe.cpp
     src/arm/Base64DecoderFilter.cpp
+    src/arm/Base64DecoderPipe.cpp
+    src/arm/CommunicationHandler.cpp
+    src/arm/ErrorHandler.cpp
+    src/arm/HardwareAlgorithmMethodRequest.cpp
+    src/arm/ResultFilter.cpp
+    src/arm/Scheduler.cpp
+    src/arm/SoftwareAlgorithmMethodRequest.cpp
 )
 target_include_directories(secret_message PUBLIC src/arm)
 target_include_directories(secret_message SYSTEM PUBLIC "${cppcodec_SOURCE_DIR}")

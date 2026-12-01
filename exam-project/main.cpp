@@ -6,7 +6,7 @@
 
 int main()
 {
-    const std::string message = "hello world hello world";
+    const std::string message = "hello world hello";
     auto& communication = CommunicationHandler::instance();
     communication.sendRequest(cppcodec::base64_rfc4648::encode(message));
     communication.run();

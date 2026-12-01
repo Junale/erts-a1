@@ -50,8 +50,9 @@ void word_frequency_simple(const char text[simpleMaxText], int length,
                 word_length = 0;
             }
         } else if (word_count < simpleMaxWords && word_length < simpleWordSize - 1) {
-            words[word_count][word_length++] =
+            words[word_count][word_length] =
                 c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
+            ++word_length;
         }
     }
 

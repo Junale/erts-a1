@@ -3,16 +3,11 @@
 
 #include "AlgorithmMethodRequest.hpp"
 
-#include <stdexcept>
-
 class HardwareAlgorithmMethodRequest : public AlgorithmMethodRequest {
 public:
     using AlgorithmMethodRequest::AlgorithmMethodRequest;
 
-    void execute() override
-    {
-        throw std::logic_error("HardwareAlgorithmMethodRequest::execute is not implemented");
-    }
+    void execute() override;
 };
 
 #endif
