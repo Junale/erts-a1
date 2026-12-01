@@ -30,6 +30,7 @@ public:
     }
 
     void handleRequests();
+    void handleRequest(const std::string& data);
 
     void run()
     {
@@ -50,8 +51,13 @@ public:
     {
         for (;;) {
             // Replace console output with UART transmission when the hardware path is ready.
-            std::cout << dequeue(responseQueue_) << std::endl;
+            std::cout << takeResponse() << std::endl;
         }
+    }
+
+    std::string takeResponse()
+    {
+        return dequeue(responseQueue_);
     }
 
 private:
@@ -79,12 +85,16 @@ inline void CommunicationHandler::handleRequests()
 {
     for (;;) {
         // Replace queue input with a complete-message UART read when the hardware path is ready.
-        const std::string data = dequeue(requestQueue_);
-        try {
-            Base64DecoderPipe::instance().handle(data);
-        } catch (const std::logic_error& error) {
-            ErrorHandler::instance().report(error.what());
-        }
+        handleRequest(dequeue(requestQueue_));
+    }
+}
+
+inline void CommunicationHandler::handleRequest(const std::string& data)
+{
+    try {
+        Base64DecoderPipe::instance().handle(data);
+    } catch (const std::logic_error& error) {
+        ErrorHandler::instance().report(error.what());
     }
 }
 

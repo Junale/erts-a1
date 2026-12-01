@@ -16,7 +16,16 @@ cmake --build .\exam-project\build
 .\exam-project\build\secret_message_demo.exe
 ```
 
-The demo outputs `hello`. Stop it with Ctrl+C.
+The demo processes the sample message in `main.cpp` and prints its unique most
+frequent word, or an error if words tie. Stop it with Ctrl+C.
+
+## Request validation
+
+The decoder pipe forwards to its filter, which decodes Base64, validates the
+text, and calls `AlgorithmPipe` directly. Invalid input throws a validation
+exception; `CommunicationHandler::handleRequest()` reports it once through
+`ErrorHandler`. Integration tests use this same request path and read the
+response queue, without replacing pipeline stages with callbacks.
 
 ## Algorithm execution
 

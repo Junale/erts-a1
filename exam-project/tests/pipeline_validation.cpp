@@ -1,11 +1,8 @@
-#include "AlgorithmPipe.hpp"
-#include "Base64DecoderFilter.hpp"
-#include "ResultFilter.hpp"
+#include "CommunicationHandler.hpp"
 
 #include <cppcodec/base64_rfc4648.hpp>
 
 #include <iostream>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -57,30 +54,16 @@ int main()
 
     bool allPassed = true;
     for (const TestCase& test : cases) {
-        std::vector<std::string> responses;
-        const auto reportError = [&](const std::string& error) {
-            responses.push_back("ERROR: " + error);
-        };
-        ResultFilter result(
-            [&](const std::string& word) { responses.push_back(word); }, reportError);
-        Base64DecoderFilter filter(
-            [&](const std::string& decoded) {
-                result.handle(AlgorithmPipe::instance().executeSoftware(decoded).get());
-            }, reportError);
-        try {
-            filter.handle(test.encoded);
-        } catch (const std::exception& error) {
-            responses.push_back(error.what());
-        }
-
-        const bool passed = responses == std::vector<std::string>{test.expectedResponse};
+        auto& communication = CommunicationHandler::instance();
+        communication.handleRequest(test.encoded);
+        const std::string response = communication.takeResponse();
+        const bool passed = response == test.expectedResponse;
         if (passed) {
             std::cout << "[PASS] " << test.name << '\n';
         } else {
             allPassed = false;
             std::cerr << "[FAIL] " << test.name << ": expected " << test.expectedResponse
-                      << "; received " << responses.size() << " response(s): "
-                      << (responses.empty() ? "(none)" : responses.front()) << '\n';
+                      << "; received " << response << '\n';
         }
     }
 

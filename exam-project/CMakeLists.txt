@@ -13,11 +13,15 @@ endif()
 
 find_package(Threads REQUIRED)
 
-add_library(secret_message INTERFACE)
-target_include_directories(secret_message INTERFACE src/arm)
-target_include_directories(secret_message SYSTEM INTERFACE "${cppcodec_SOURCE_DIR}")
-target_compile_features(secret_message INTERFACE cxx_std_17)
-target_link_libraries(secret_message INTERFACE Threads::Threads)
+add_library(secret_message STATIC
+    src/arm/Base64DecoderPipe.cpp
+    src/arm/Base64DecoderFilter.cpp
+)
+target_include_directories(secret_message PUBLIC src/arm)
+target_include_directories(secret_message SYSTEM PUBLIC "${cppcodec_SOURCE_DIR}")
+target_compile_features(secret_message PUBLIC cxx_std_17)
+target_link_libraries(secret_message PUBLIC Threads::Threads)
+set_target_properties(secret_message PROPERTIES CXX_EXTENSIONS OFF)
 
 add_executable(secret_message_demo main.cpp)
 target_link_libraries(secret_message_demo PRIVATE secret_message)

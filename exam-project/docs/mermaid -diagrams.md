@@ -141,8 +141,10 @@ classDiagram
         <<singleton>>
         - responseQueue: Queue~String~
         + handleRequests(): void
+        + handleRequest(data: string): void
         + handleResponses(): void
         + sendResponse(data: string): void
+        + takeResponse(): string
     }
     class ErrorHandler {
         <<singleton>>
@@ -159,7 +161,7 @@ classDiagram
     }
 
     ErrorHandler --> CommunicationHandler
-    Base64DecoderFilter "*" --> "1" ErrorHandler
+    CommunicationHandler --> ErrorHandler : reports request exceptions
     ResultFilter "*" --> "1" ErrorHandler
 
 ```
@@ -175,8 +177,10 @@ classDiagram
         <<singleton>>
         - responseQueue: Queue~String~
         + handleRequests()
+        + handleRequest(data: string): void
         + handleResponses()
         + sendResponse(data: string): void
+        + takeResponse(): string
     }
     class Base64DecoderPipe{
         <<singleton>>
@@ -238,7 +242,9 @@ sequenceDiagram
             ResultFilter-->>CommunicationHandler: sendResponse(data)
 
             alt Error Occurs in Base64DecoderFilter
-                Base64DecoderFilter->>ErrorHandler: report(error)
+                Base64DecoderFilter-->>Base64DecoderPipe: throw validation error
+                Base64DecoderPipe-->>CommunicationHandler: propagate validation error
+                CommunicationHandler->>ErrorHandler: report(error)
                 ErrorHandler-->>CommunicationHandler: sendResponse(error)
             end
             alt Error Occurs in ResultFilter
@@ -248,7 +254,7 @@ sequenceDiagram
         end
     and Response worker
         loop
-            CommunicationHandler->>CommunicationHandler: dequeue(responseQueue)
+            CommunicationHandler->>CommunicationHandler: takeResponse()
             CommunicationHandler->>CommunicationHandler: output response
         end
     end
