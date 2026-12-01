@@ -16,8 +16,34 @@ cmake --build .\exam-project\build
 .\exam-project\build\secret_message_demo.exe
 ```
 
-Stop the demo with Ctrl+C. Algorithm execution is not implemented yet, so its
-current output is `ERROR: AlgorithmPipe::executeSoftware is not implemented`.
+The demo outputs `hello`. Stop it with Ctrl+C.
+
+## Algorithm execution
+
+`AlgorithmPipe` submits software requests to a thread-safe activation queue.
+One scheduler worker executes them in FIFO order and fulfils their promises;
+the pipeline waits on each future before passing the result to `ResultFilter`.
+Scheduler destruction closes the queue, finishes pending requests, and joins
+the worker. Request failures propagate through their futures.
+
+The software algorithm counts words without regard to ASCII letter case and
+returns every word tied for the highest frequency. `ResultFilter` reports an
+error unless there is exactly one winner.
+
+The original [HLS implementation](src/hls/hls.cpp) is unchanged.
+[hls_simple.cpp](src/hls/hls_simple.cpp) is a separate HLS top function,
+`word_frequency_simple`: it splits text into words and counts each word by
+comparing it with the other words. It returns all tied winners, their number,
+and their frequency. Unlike the original, it does not select just the first tie.
+Winner order is not significant.
+
+The new HLS interface accepts already-validated text (0-256 bytes, words up to
+16 bytes). Its output buffer holds 128 null-terminated words of 17 bytes each;
+only the first `winner_count` entries are valid. No words yields zero winners
+and a frequency of zero. It uses fixed buffers and no dynamic allocation.
+The host tests exercise its C++ behaviour; FPGA synthesis and hardware
+integration still need the HLS tools and IP core. `executeHardware()` remains
+explicitly unimplemented.
 
 ## Run tests
 

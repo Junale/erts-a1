@@ -3,28 +3,43 @@
 
 #include "ActivationQueue.hpp"
 
+#include <exception>
 #include <memory>
-#include <stdexcept>
+#include <thread>
+#include <utility>
 
 class Scheduler {
 public:
     explicit Scheduler(ActivationQueue& activationQueue)
-        : activationQueue_(activationQueue)
+        : activationQueue_(activationQueue), worker_(&Scheduler::dispatch, this)
     {
     }
 
-    void enqueue(std::unique_ptr<AlgorithmMethodRequest>)
+    ~Scheduler()
     {
-        throw std::logic_error("Scheduler::enqueue is not implemented");
+        activationQueue_.close();
+        worker_.join();
+    }
+
+    void enqueue(std::unique_ptr<AlgorithmMethodRequest> request)
+    {
+        activationQueue_.enqueue(std::move(request));
     }
 
     void dispatch()
     {
-        throw std::logic_error("Scheduler::dispatch is not implemented");
+        while (auto request = activationQueue_.dequeue()) {
+            try {
+                request->execute();
+            } catch (...) {
+                request->setException(std::current_exception());
+            }
+        }
     }
 
 private:
     ActivationQueue& activationQueue_;
+    std::thread worker_;
 };
 
 #endif

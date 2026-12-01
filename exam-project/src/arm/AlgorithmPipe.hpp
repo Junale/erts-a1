@@ -3,11 +3,14 @@
 
 #include "ActivationQueue.hpp"
 #include "Scheduler.hpp"
+#include "SoftwareAlgorithmMethodRequest.hpp"
 
 #include <future>
 #include <list>
+#include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 class ResultFilter;
@@ -26,9 +29,13 @@ public:
         throw std::logic_error("AlgorithmPipe::executeHardware is not implemented");
     }
 
-    std::future<std::list<std::string>> executeSoftware(const std::string&)
+    std::future<std::list<std::string>> executeSoftware(const std::string& data)
     {
-        throw std::logic_error("AlgorithmPipe::executeSoftware is not implemented");
+        std::promise<std::list<std::string>> promise;
+        auto future = promise.get_future();
+        scheduler_.enqueue(
+            std::make_unique<SoftwareAlgorithmMethodRequest>(data, std::move(promise)));
+        return future;
     }
 
     Scheduler& scheduler() noexcept

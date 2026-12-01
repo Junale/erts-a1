@@ -1,6 +1,7 @@
 #ifndef ERTS_EXAM_ALGORITHM_METHOD_REQUEST_HPP
 #define ERTS_EXAM_ALGORITHM_METHOD_REQUEST_HPP
 
+#include <exception>
 #include <future>
 #include <list>
 #include <string>
@@ -19,6 +20,11 @@ public:
     AlgorithmMethodRequest& operator=(const AlgorithmMethodRequest&) = delete;
 
     virtual void execute() = 0;
+
+    void setException(std::exception_ptr error)
+    {
+        promise_.set_exception(error);
+    }
 
 protected:
     std::string data_;

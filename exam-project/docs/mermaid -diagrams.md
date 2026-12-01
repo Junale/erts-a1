@@ -277,6 +277,7 @@ classDiagram
 
     class Scheduler {
         - activationQueue: ActivationQueue
+        - worker: Thread
         + enqueue(request: AlgorithmMethodRequest): void
         + dispatch(): void
     }
@@ -286,13 +287,15 @@ classDiagram
         + enqueue(request: AlgorithmMethodRequest): void
         + dequeue(): AlgorithmMethodRequest
         + isEmpty(): bool
+        + close(): void
     }
 
 
     class AlgorithmMethodRequest {
         - string: data
-        - future: Future~List~string~~
+        - promise: Promise~List~string~~
         + execute(): void
+        + setException(error): void
     }
 
     class SoftwareAlgorithmMethodRequest {
@@ -307,7 +310,8 @@ classDiagram
     AlgorithmMethodRequest <|-- HardwareAlgorithmMethodRequest
 
     AlgorithmPipe --> AlgorithmMethodRequest : creates requests
-    AlgorithmPipe --> ActivationQueue : submits requests
+    AlgorithmPipe --> Scheduler : submits requests
+    Scheduler --> ActivationQueue : enqueues requests
 
     Scheduler --> ActivationQueue : retrieves requests
     Scheduler --> AlgorithmMethodRequest : executes requests
@@ -319,22 +323,25 @@ classDiagram
 sequenceDiagram
     participant AlgorithmPipe
     participant Future
+    participant Promise
     participant ActivationQueue
     participant Scheduler
     participant AlgorithmMethodRequest
 
-    AlgorithmPipe->>+Future: construct()
-    Future-->>-AlgorithmPipe: future
-    AlgorithmPipe->>+AlgorithmMethodRequest: construct(future, data)
+    AlgorithmPipe->>Promise: construct()
+    AlgorithmPipe->>Promise: get_future()
+    Promise-->>AlgorithmPipe: future
+    AlgorithmPipe->>+AlgorithmMethodRequest: construct(data, move(promise))
     AlgorithmMethodRequest-->>-AlgorithmPipe: request
-    AlgorithmPipe->>+ActivationQueue: enqueue(request)
-    ActivationQueue-->>-AlgorithmPipe:
+    AlgorithmPipe->>Scheduler: enqueue(request)
+    Scheduler->>ActivationQueue: enqueue(request)
+    Note over Scheduler: dispatch() runs on its worker thread
     AlgorithmPipe->>+Future: get()
     Scheduler->>+ActivationQueue: dequeue()
     ActivationQueue-->>-Scheduler: request
     Scheduler->>+AlgorithmMethodRequest: execute()
-    AlgorithmMethodRequest->>+Future: setResult(List<string>)
-    Future-->>-AlgorithmMethodRequest: 
+    AlgorithmMethodRequest->>Promise: set_value(List<string>)
+    Note over Scheduler,Promise: Execution exceptions fulfil the promise with set_exception()
     AlgorithmMethodRequest-->>-Scheduler: 
     Future-->>-AlgorithmPipe: List<string>    
 ```
