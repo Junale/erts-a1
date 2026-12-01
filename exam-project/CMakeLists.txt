@@ -25,18 +25,8 @@ set_target_properties(secret_message_demo PROPERTIES CXX_EXTENSIONS OFF)
 
 include(CTest)
 if(BUILD_TESTING)
-    add_executable(scaffold_contracts tests/scaffold_contracts.cpp)
-    target_link_libraries(scaffold_contracts PRIVATE secret_message)
-    set_target_properties(scaffold_contracts PROPERTIES CXX_EXTENSIONS OFF)
-    add_test(NAME scaffold_contracts COMMAND scaffold_contracts)
-    add_executable(communication_handler_smoke tests/communication_handler_smoke.cpp)
-    target_link_libraries(communication_handler_smoke PRIVATE secret_message)
-    set_target_properties(communication_handler_smoke PROPERTIES CXX_EXTENSIONS OFF)
-    add_test(NAME communication_routing
-        COMMAND ${CMAKE_COMMAND} "-DEXECUTABLE=$<TARGET_FILE:communication_handler_smoke>"
-                -DSCENARIO=routing -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_communication.cmake")
-    add_test(NAME secret_message_demo
-        COMMAND ${CMAKE_COMMAND} "-DEXECUTABLE=$<TARGET_FILE:secret_message_demo>"
-                -DSCENARIO=demo -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_communication.cmake")
-    set_tests_properties(communication_routing secret_message_demo PROPERTIES TIMEOUT 10)
+    add_executable(pipeline_validation tests/pipeline_validation.cpp)
+    target_link_libraries(pipeline_validation PRIVATE secret_message)
+    set_target_properties(pipeline_validation PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME pipeline_validation COMMAND pipeline_validation)
 endif()
