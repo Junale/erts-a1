@@ -1,8 +1,6 @@
 #ifndef ERTS_EXAM_ERROR_HANDLER_HPP
 #define ERTS_EXAM_ERROR_HANDLER_HPP
 
-#include "UART.hpp"
-
 #include <string>
 
 class ErrorHandler {
@@ -16,13 +14,17 @@ public:
     ErrorHandler(const ErrorHandler&) = delete;
     ErrorHandler& operator=(const ErrorHandler&) = delete;
 
-    void report(const std::string& error)
-    {
-        UART::instance().send("ERROR: " + error);
-    }
+    void report(const std::string& error);
 
 private:
     ErrorHandler() = default;
 };
+
+#include "CommunicationHandler.hpp"
+
+inline void ErrorHandler::report(const std::string& error)
+{
+    CommunicationHandler::instance().sendResponse("ERROR: " + error);
+}
 
 #endif

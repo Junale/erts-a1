@@ -3,14 +3,19 @@
 ## Status and design mapping
 
 The portable, header-only C++17 library in [src/arm](src/arm) scaffolds all classes, methods,
-inheritance, and ownership from the detailed [design diagrams](mermaid%20-diagrams.md).
-Methods are defined inside their classes in `.hpp` files (implicitly inline);
-no separate ARM `.cpp` files or compiled library are needed. CMake exposes an
+inheritance, and ownership from the detailed [design diagrams](docs/mermaid%20-diagrams.md).
+Methods remain in `.hpp` files. Where the pipeline's return path creates circular
+dependencies, classes are declared first and cross-component methods are defined
+as `inline` after the dependency includes. No separate ARM `.cpp` files or
+compiled library are needed. CMake exposes an
 `INTERFACE` target carrying the include path and C++17 requirement.
 Base64 decoding uses the header-only, MIT-licensed cppcodec v0.2 dependency,
 pinned to a specific commit and fetched by CMake without building upstream tools.
 Decoder/result filters, pipe forwarding/filter selection, and error forwarding
-are implemented. Active Object execution and UART remain unimplemented.
+are implemented. The singleton `CommunicationHandler` replaces the old UART
+component and provides independent request/response loops and a synchronised
+response queue. Active Object execution and physical communication remain
+unimplemented.
 All unfinished methods throw `std::logic_error` naming the method: there are no
 fake decoded strings, successful transmissions, or unfinished futures returned.
 This is not yet a working application. Exceptions here are development markers,
@@ -18,13 +23,13 @@ not the eventual board error-handling policy.
 
 The architecture is Pipes and Filters around an Active Object:
 
-`UART -> Base64DecoderPipe -> Base64DecoderFilter -> AlgorithmPipe`
+`CommunicationHandler -> Base64DecoderPipe -> Base64DecoderFilter -> AlgorithmPipe`
 
 `AlgorithmPipe -> ActivationQueue <- Scheduler -> AlgorithmMethodRequest`
 
-`AlgorithmPipe -> ResultFilter -> UART`
+`AlgorithmPipe -> ResultFilter -> CommunicationHandler`
 
-Decoder/result failures flow through `ErrorHandler -> UART`.
+Decoder/result failures flow through `ErrorHandler -> CommunicationHandler`.
 
 The domain classes (`SecretAgent`, `PC`, `ZYBO`, `SecretMessage`, `SecretCode`)
 describe actors, devices, and concepts, rather than additional software classes
@@ -45,14 +50,37 @@ decoder pipe/filter; `SecretAlgorithm` by the two concrete method requests.
   `AlgorithmMethodRequest` is abstract and has a virtual destructor.
 - `getFilter()` returns a reference to one pre-created stateless filter, not a
   copied filter. Multiple workers and load balancing are not implemented.
-- Filters accept optional next/error callbacks for isolated testing. Defaults
+- Filters accept custom next/error callbacks for isolated testing. Defaults
   follow the singleton chain shown above; normal callers only call `handle`.
 - `AlgorithmPipe` owns one queue and a scheduler referencing that same queue.
   The added `scheduler()` accessor lets a future OS worker dispatch that queue;
   it avoids accidentally constructing a scheduler with a different queue.
-- UART methods were not specified in the diagrams. `receive()` is the future
-  framed-input entry point; `send(data)` is the shared result/error output seam.
-  Neither chooses a board driver yet.
+- `CommunicationHandler::handleRequests()` and `handleResponses()` are blocking
+  loops run by two caller-owned threads. `sendResponse(data)` enqueues output;
+  it does not transmit on the calling thread.
+- The temporary `sendRequest(data)` method supplies complete messages through an
+  input queue until UART reading is connected.
+
+## Communication-handler behaviour
+
+There are no communication callbacks, configuration method, worker guards, or
+shutdown/restart controls:
+
+1. `sendRequest(data)` adds one encoded message to the temporary input queue.
+2. `handleRequests()` continuously takes messages from that queue and directly
+   calls `Base64DecoderPipe::instance().handle(data)`.
+3. `sendResponse(data)` queues a result or error string.
+4. `handleResponses()` continuously takes responses from the output queue and
+   prints them to the console as a placeholder for UART transmission.
+
+One mutex protects both queues. A condition variable lets idle loops wait for
+work instead of busy-spinning. The mutex is released before pipeline processing
+or console output, so request processing cannot block the response worker.
+
+Main starts one request thread and one response thread. Both loops intentionally
+run forever; stop the demo manually (Ctrl+C). While algorithm execution remains
+stubbed, the request loop routes its `std::logic_error` through `ErrorHandler`
+as an explicit error response, not a fabricated word-counting result.
 
 ## Implementation plan
 
@@ -71,7 +99,8 @@ and separator-only messages are rejected before reaching the algorithm.
 Still specify UART framing, algorithm case normalisation, final error framing,
 overload behaviour, and latency/throughput targets. These are not defined by the
 diagrams. Error reporting currently passes `ERROR: ` followed by the error
-description to the unchanged UART stub; this is not a serial framing protocol.
+description into the communication handler's response queue; this is not a
+serial framing protocol.
 
 Use the existing [HLS kernel](src/hls/hls.cpp) as evidence, not an implicit
 requirement: it currently accepts at most 256 input bytes, stores words up to
@@ -90,7 +119,7 @@ entry point that bypasses the decoder. Framing overhead is not part of the
 | --- | --- |
 | `SoftwareAlgorithmMethodRequest::execute` | Tokenise with the agreed rules, count normalised words, determine the maximum, and collect every tied winner in deterministic order. Set the promise exactly once. Convert execution failures into the promise's exception so callers do not wait indefinitely. |
 | `ResultFilter::validate` | Accept exactly one nonempty winning word. Reject zero winners and multiple winners. |
-| `ResultFilter::handle` | Validate; on failure call `ErrorHandler::report` and stop; otherwise send the sole winner through `UART::send`. |
+| `ResultFilter::handle` | Validate; on failure call `ErrorHandler::report` and stop; otherwise queue the sole winner through `CommunicationHandler::sendResponse`. |
 
 Result-filter methods are implemented. The software request remains stubbed.
 
@@ -135,32 +164,37 @@ No temporary synchronous algorithm bypass or dummy result has been added.
 The diagram labelled "Synchronous Design" actually describes the Active Object
 internals. The sequence's `future.get()` blocks its caller: the scheduler **must**
 run in another OS task before this call, or the system deadlocks. Begin with one
-UART/pipeline task and one scheduler task, processing one message at a time.
+request/pipeline task, one response task, and a separate scheduler task, processing
+one request at a time.
 Receiving subsequent frames concurrently needs a separately designed bounded
 completion/response-ordering policy; futures alone do not provide this.
 
 At the board-binding stage add queue capacity, synchronisation, stop/wakeup and
 worker lifecycle operations using the required ZYBO abstract OS package. Its API
-is not available in this repository, so the scaffold deliberately has no
-`std::thread` worker or guessed board API. The portable STL containers currently
-allocate dynamically; bound/preallocate storage if real-time requirements demand
+is not available in this repository. The host demo uses C++17 threads and
+synchronisation, not a guessed board API; the scheduler is still stubbed.
+The portable STL containers currently allocate dynamically; bound/preallocate
+storage if real-time requirements demand
 it. Do not claim deterministic timing from this scaffold.
 
-### 5. Implement transport and error reporting
+### 5. Communication handler and future transport binding
 
-| Class/method | Planned logic |
+| Class/method | Current logic |
 | --- | --- |
-| `UART::receive` | Read through the board transport binding, accumulate one bounded frame, handle partial reads/overflow/disconnect, and submit only complete frames to the decoder pipe. Define recovery to the next frame after malformed input. |
-| `UART::send` | Encode the agreed response framing, handle partial writes, and serialise complete writes so results/errors cannot interleave. |
-| `ErrorHandler::report` | Format a protocol error response and send it through UART. A UART failure must propagate to the top-level runtime fault path, not recursively call the same reporter. |
+| `CommunicationHandler::handleRequests` | Wait for input, take the next complete message, and pass it directly to the decoder pipe in an infinite loop. |
+| `CommunicationHandler::handleResponses` | Wait for queued responses and print each one to the console in FIFO order in an infinite loop. |
+| `CommunicationHandler::sendResponse` | Enqueue a response under the mutex and notify the response worker. |
+| `ErrorHandler::report` | Prefix the error and queue it through `CommunicationHandler::sendResponse`. |
 
-Error forwarding is implemented using the prefix described above. UART is
-unchanged, so result/error output currently throws `UART::send is not implemented`.
-Errors from UART are not swallowed or recursively reported.
+The future UART adapter must accumulate complete bounded frames, handle partial
+reads/writes, overflow/disconnect, framing recovery and transport errors. It
+will replace the temporary input queue and console output; none of that
+connection is wired yet. Failures must be explicit, not silently discarded.
 
 Add a board composition/startup entry point only once the runtime is available:
-initialise UART and bounded pools, start the scheduler worker, process input,
-then stop accepting work, complete/cancel pending promises, wake/join the worker,
+initialise the transport and bounded pools, start the communication and scheduler
+workers, process input, then stop accepting work, complete/cancel pending promises,
+wake/join the workers,
 and release resources before singleton destruction.
 
 ### 6. Integrate and verify the hardware alternative
@@ -216,5 +250,36 @@ using `-DFETCHCONTENT_SOURCE_DIR_CPPCODEC="C:\path\to\cppcodec"` when configurin
 The library excludes HLS synthesis sources and needs no
 board SDK. Tests verify exact decoded output, validation limits, malformed
 Base64 rejection, exclusive success/error routing, and the unchanged execution
-and UART boundaries. Active Object scaffold checks remain until implementation;
+boundary. Communication smoke tests check actual FIFO result/error output and
+request forwarding from both infinite loops. CMake runs each smoke executable
+for two seconds, captures and verifies its output, and terminates the child
+process; test lifecycle controls are not built into the handler or demo.
+Active Object scaffold checks remain until implementation;
 this is not yet a working end-to-end board application.
+
+## Run the host demonstration
+
+In VS Code, select **Exam project: run demo** in Run and Debug and press F5.
+Its pre-launch task builds the CMake target with the ARM and cppcodec include
+paths. Do not use **C/C++: g++.exe build active file** for this project: that
+single-file task does not include the project's header search paths.
+
+After building from the repository root:
+
+```powershell
+.\exam-project\build\secret_message_demo.exe
+```
+
+For multi-configuration generators, the executable is normally under
+`build\Debug`. [main.cpp](main.cpp) defines `hello world hello`, encodes it with
+cppcodec, queues it through `sendRequest`, and starts the two communication
+threads. It contains no edge-case tests. The expected output for now is:
+
+```text
+ERROR: AlgorithmPipe::executeSoftware is not implemented
+```
+
+The program then stays running, waiting for more requests. Stop it with Ctrl+C.
+The error confirms that the message passed decoding and reached the unfinished
+algorithm stage; it is not a successful word-counting result or a real UART
+transmission. The diagrams are unchanged.

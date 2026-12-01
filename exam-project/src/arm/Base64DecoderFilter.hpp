@@ -1,9 +1,6 @@
 #ifndef ERTS_EXAM_BASE64_DECODER_FILTER_HPP
 #define ERTS_EXAM_BASE64_DECODER_FILTER_HPP
 
-#include "AlgorithmPipe.hpp"
-#include "ErrorHandler.hpp"
-
 #include <cppcodec/base64_rfc4648.hpp>
 #include <cppcodec/parse_error.hpp>
 
@@ -17,13 +14,9 @@ class Base64DecoderFilter {
 public:
     using Handler = std::function<void(const std::string&)>;
 
-    explicit Base64DecoderFilter(
-        Handler next = [](const std::string& data) {
-            AlgorithmPipe::instance().handle(data);
-        },
-        Handler reportError = [](const std::string& error) {
-            ErrorHandler::instance().report(error);
-        })
+    Base64DecoderFilter();
+
+    explicit Base64DecoderFilter(Handler next, Handler reportError)
         : next_(std::move(next)), reportError_(std::move(reportError))
     {
     }
@@ -92,5 +85,15 @@ private:
     Handler next_;
     Handler reportError_;
 };
+
+#include "AlgorithmPipe.hpp"
+#include "ErrorHandler.hpp"
+
+inline Base64DecoderFilter::Base64DecoderFilter()
+    : Base64DecoderFilter(
+          [](const std::string& data) { AlgorithmPipe::instance().handle(data); },
+          [](const std::string& error) { ErrorHandler::instance().report(error); })
+{
+}
 
 #endif

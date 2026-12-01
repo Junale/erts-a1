@@ -128,7 +128,7 @@ bool testResultRouting()
         errors.clear();
         filter.handle(result);
         if (!sent.empty() || errors.size() != 1 || errors.front().empty()) {
-            std::cerr << "Invalid results must report once and never reach UART\n";
+            std::cerr << "Invalid results must report once and never be forwarded\n";
             return false;
         }
     }
@@ -145,15 +145,6 @@ int main()
     });
     passed &= rejectsUnimplemented("AlgorithmPipe::executeSoftware is not implemented", [] {
         AlgorithmPipe::instance().handle("hello");
-    });
-    passed &= rejectsUnimplemented("UART::send is not implemented", [] {
-        Base64DecoderPipe::instance().handle("====");
-    });
-    passed &= rejectsUnimplemented("UART::send is not implemented", [] {
-        ResultFilter().handle({"winner"});
-    });
-    passed &= rejectsUnimplemented("UART::send is not implemented", [] {
-        ResultFilter().handle({"a", "b"});
     });
     passed &= rejectsUnimplemented("AlgorithmPipe::executeSoftware is not implemented", [] {
         AlgorithmPipe::instance().executeSoftware("hello");
