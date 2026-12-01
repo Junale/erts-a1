@@ -152,7 +152,7 @@ classDiagram
     class DecoderFilter
     class ResultHandler
 
-    ErrorHandler "1" --> "1" UART
+    ErrorHandler --> UART
     DecoderFilter "*" --> "1" ErrorHandler
     ResultHandler "*" --> "1" ErrorHandler
 
@@ -169,13 +169,13 @@ classDiagram
     class DecoderPipe
     class DecoderFilter
 
-    class AlgorithmProxy
+    class AlgorithmPipe
     class ResultHandler
 
     UART --> DecoderPipe
     DecoderPipe "1" --> "*" DecoderFilter
-    DecoderFilter "*" --> "*" AlgorithmProxy
-    AlgorithmProxy --> ResultHandler
+    DecoderFilter "*" --> "1" AlgorithmPipe
+    AlgorithmPipe --> ResultHandler
 
 ```
 
@@ -189,15 +189,10 @@ classDiagram
 
 classDiagram
     direction TB
-    class AlgorithmProxy {
-        -Scheduler scheduler
+    class AlgorithmPipe {
+        -ActivationQueue activationQueue
         +executeHardware(data: String) Future~List~String~~
         +executeSoftware(data: String) Future~List~String~~
-    }
-
-    class AlgorithmServant {
-        +executeHardware(data: String) List~String~
-        +executeSoftware(data: String) List~String~
     }
 
     class Scheduler {
@@ -216,7 +211,6 @@ classDiagram
 
     class AlgorithmMethodRequest {
         -String data
-        -AlgorithmServant servant
         -Future~List~String~~ future
         +execute() void
     }
@@ -228,13 +222,42 @@ classDiagram
     class HardwareAlgorithmMethodRequest {
         +execute() void
     }
+ 
+    AlgorithmMethodRequest <|-- SoftwareAlgorithmMethodRequest
+    AlgorithmMethodRequest <|-- HardwareAlgorithmMethodRequest
 
-    SoftwareAlgorithmMethodRequest ..|> AlgorithmMethodRequest
-    HardwareAlgorithmMethodRequest ..|> AlgorithmMethodRequest
+    AlgorithmPipe --> AlgorithmMethodRequest : creates requests
+    AlgorithmPipe --> ActivationQueue : submits requests
 
-
-    AlgorithmProxy --> Scheduler : submits requests
     Scheduler --> ActivationQueue : retrieves requests
+    Scheduler --> AlgorithmMethodRequest : executes requests
+
     ActivationQueue o-- AlgorithmMethodRequest : stores
-    AlgorithmMethodRequest --> AlgorithmServant : invokes
+```
+
+```mermaid
+sequenceDiagram
+    participant AlgorithmPipe
+    participant Future
+    participant ActivationQueue
+    participant Scheduler
+    participant AlgorithmMethodRequest
+
+    AlgorithmPipe->>+Future: construct()
+    Future-->>-AlgorithmPipe: future
+    AlgorithmPipe->>+AlgorithmMethodRequest: construct(future, data)
+    AlgorithmMethodRequest-->>-AlgorithmPipe: request
+    AlgorithmPipe->>+ActivationQueue: enqueue(request)
+    ActivationQueue-->>-AlgorithmPipe:
+    AlgorithmPipe->>+Future: get()
+    Scheduler->>+ActivationQueue: dequeue()
+    ActivationQueue-->>-Scheduler: request
+    Scheduler->>+AlgorithmMethodRequest: execute()
+    AlgorithmMethodRequest->>+Future: setResult(List~String~)
+    Future-->>-AlgorithmMethodRequest: 
+    AlgorithmMethodRequest-->>-Scheduler: 
+    Future-->>-AlgorithmPipe: List~String~
+    
+
+    
 ```
