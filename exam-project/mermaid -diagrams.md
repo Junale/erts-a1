@@ -34,21 +34,19 @@ class ZYBO
 ---
 classDiagram
     class UART
-    class Decoder
-    class MapReducer
-    class ResultSelector
-    class ResultReporter
-    class ErrorReporter
+    class Base64Decoder
+    class SecretAlgorithm
+    class ResultFilter
+    class ErrorHandler
 
-    UART --> Decoder : sends data to
-    Decoder --> MapReducer : sends decoded data to
-    MapReducer --> ResultSelector : sends word counts to
-    ResultSelector --> ResultReporter : sends most frequent word(s) to
-    ResultReporter --> UART : sends result to
-    ErrorReporter --> UART : sends error to
+    UART --> Base64Decoder : sends base64 encoded data to
+    Base64Decoder --> SecretAlgorithm : sends decoded data to
+    SecretAlgorithm --> ResultFilter : sends most frequent word(s) to
+    ResultFilter --> UART : sends result to
+    ErrorHandler --> UART : sends error to
 
-    Decoder --> ErrorReporter : sends error to
-    ResultReporter --> ErrorReporter : sends error to
+    Base64Decoder --> ErrorHandler : sends error to
+    ResultFilter --> ErrorHandler : sends error to
 
 ```
 
@@ -57,12 +55,11 @@ classDiagram
     title: Architecture Behavioral Activity Diagram
 ---
 flowchart TB
-    A[Receive SecretMessage Over UART] --> B[Decode SecretMessage]
-    B --> C{Decryption Successful?}
+    A[Receive SecretMessage Over UART] --> B[Base64 decode SecretMessage]
+    B --> C{Decoding Successful?}
     C -->|No| F[Report Error]
-    C -->|Yes| G[MapReduce SecretMessage]
-    G --> H[Select Most Frequent Word]
-    H --> I{Is one word the most frequent?}
+    C -->|Yes| G[Find Most Frequent Word]
+    G --> I{Is one word the most frequent?}
     I -->|No| F[Report Error]
     I -->|Yes| J[Report Most Frequent Word]
     J --> K[Send Most Frequent Word Over UART]
@@ -83,18 +80,16 @@ flowchart LR
 
         subgraph FPGA["FPGA (programmable logic)"]
             direction TB
-            MapReducer["MapReducer (component)"]
-            ResultSelector["ResultSelector (component)"]
-            MapReducer ~~~ ResultSelector
+            SecretAlgorithm["SecretAlgorithm (component)"]
         end
 
         subgraph ARM["ARM (processor)"]
             direction TB
             UART["UART (component)"]
-            Decoder["Decoder (component)"]
-            ResultReporter["ResultReporter (component)"]
-            ErrorReporter["ErrorReporter (component)"]
-            UART ~~~ Decoder ~~~ ResultReporter ~~~ ErrorReporter
+            Base64Decoder["Base64Decoder (component)"]
+            ResultFilter["ResultFilter (component)"]
+            ErrorHandler["ErrorHandler (component)"]
+            UART ~~~ Base64Decoder ~~~ ResultFilter ~~~ ErrorHandler
         end
 
         FPGA -->|Memory bus| ARM
@@ -120,13 +115,12 @@ flowchart LR
         subgraph ARM["ARM (processor)"]
             direction TB
             UART["UART (component)"]
-            Decoder["Decoder (component)"]
-            MapReducer["MapReducer (component)"]
-            ResultSelector["ResultSelector (component)"]
-            ResultReporter["ResultReporter (component)"]
-            ErrorReporter["ErrorReporter (component)"]
+            Base64Decoder["Base64Decoder (component)"]
+            SecretAlgorithm["SecretAlgorithm (component)"]
+            ResultFilter["ResultFilter (component)"]
+            ErrorHandler["ErrorHandler (component)"]
 
-            UART ~~~ Decoder ~~~ MapReducer ~~~ ResultSelector ~~~ ResultReporter ~~~ ErrorReporter
+            UART ~~~ Base64Decoder ~~~ SecretAlgorithm ~~~ ResultFilter ~~~ ErrorHandler
         end
 
         FPGA ---|Memory bus| ARM
@@ -148,13 +142,21 @@ classDiagram
     }
     class ErrorHandler {
         <<singleton>>
+        + report(error): void
     }
-    class DecoderFilter
-    class ResultHandler
+    class Base64DecoderFilter{
+        - base64Decode(data: string): string
+        - validate(decodedData): bool
+        + handle(data): void
+    }
+    class ResultFilter{
+        - validate(data): bool
+        + handle(data): void
+    }
 
     ErrorHandler --> UART
-    DecoderFilter "*" --> "1" ErrorHandler
-    ResultHandler "*" --> "1" ErrorHandler
+    Base64DecoderFilter "*" --> "1" ErrorHandler
+    ResultFilter "*" --> "1" ErrorHandler
 
 ```
 ```mermaid
@@ -166,16 +168,38 @@ classDiagram
 ---
 classDiagram
     class UART
-    class DecoderPipe
-    class DecoderFilter
+    class Base64DecoderPipe{
+        <<singleton>>
+        - filters: Base64DecoderFilter[]
+        + handle(data: string): void
+        - getFilter(): Base64DecoderFilter
+    }
+    class Base64DecoderFilter{
+        - base64Decode(data: string): string
+        - validate(decodedData): bool
+        + handle(data): void
+    }
 
-    class AlgorithmPipe
-    class ResultHandler
+    class AlgorithmPipe{
+        <<singleton>>
+        - filters: ResultFilter[]
+        - getFilter(): ResultFilter
+        - activationQueue: ActivationQueue
+        + handle(data: string): void
+        + executeHardware(data: string): Future~List~string~~
+        + executeSoftware(data: string): Future~List~string~~
+    }
 
-    UART --> DecoderPipe
-    DecoderPipe "1" --> "*" DecoderFilter
-    DecoderFilter "*" --> "1" AlgorithmPipe
-    AlgorithmPipe --> ResultHandler
+    class ResultFilter{
+        - validate(data): bool
+        + handle(data): void
+    }
+
+    UART --> Base64DecoderPipe
+    Base64DecoderPipe "1" --> "*" Base64DecoderFilter
+    Base64DecoderFilter "*" --> "1" AlgorithmPipe
+    AlgorithmPipe "1" --> "*" ResultFilter
+    ResultFilter --> UART
 
 ```
 
@@ -189,38 +213,42 @@ classDiagram
 
 classDiagram
     direction TB
-    class AlgorithmPipe {
-        -ActivationQueue activationQueue
-        +executeHardware(data: String) Future~List~String~~
-        +executeSoftware(data: String) Future~List~String~~
+    class AlgorithmPipe{
+        <<singleton>>
+        - filters: ResultFilter[]
+        - getFilter(): ResultFilter
+        - activationQueue: ActivationQueue
+        + handle(data: string): void
+        + executeHardware(data: string): Future~List~string~~
+        + executeSoftware(data: string): Future~List~string~~
     }
 
     class Scheduler {
-        -ActivationQueue activationQueue
-        +enqueue(request: AlgorithmMethodRequest) void
-        +dispatch() void
+        - activationQueue: ActivationQueue
+        + enqueue(request: AlgorithmMethodRequest): void
+        + dispatch(): void
     }
 
     class ActivationQueue {
-        -Queue~AlgorithmMethodRequest~ requests
-        +enqueue(request: AlgorithmMethodRequest) void
-        +dequeue() AlgorithmMethodRequest
-        +isEmpty() Boolean
+        - requests: Queue~AlgorithmMethodRequest~
+        + enqueue(request: AlgorithmMethodRequest): void
+        + dequeue(): AlgorithmMethodRequest
+        + isEmpty(): bool
     }
 
 
     class AlgorithmMethodRequest {
-        -String data
-        -Future~List~String~~ future
-        +execute() void
+        - string: data
+        - future: Future~List~string~~
+        + execute(): void
     }
 
     class SoftwareAlgorithmMethodRequest {
-        +execute() void
+        +execute(): void
     }
 
     class HardwareAlgorithmMethodRequest {
-        +execute() void
+        +execute(): void
     }
  
     AlgorithmMethodRequest <|-- SoftwareAlgorithmMethodRequest
@@ -253,10 +281,10 @@ sequenceDiagram
     Scheduler->>+ActivationQueue: dequeue()
     ActivationQueue-->>-Scheduler: request
     Scheduler->>+AlgorithmMethodRequest: execute()
-    AlgorithmMethodRequest->>+Future: setResult(List~String~)
+    AlgorithmMethodRequest->>+Future: setResult(List~string~)
     Future-->>-AlgorithmMethodRequest: 
     AlgorithmMethodRequest-->>-Scheduler: 
-    Future-->>-AlgorithmPipe: List~String~
+    Future-->>-AlgorithmPipe: List~string~
     
 
     
