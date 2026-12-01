@@ -6,6 +6,7 @@
 #include "Scheduler.hpp"
 
 #include <future>
+#include <list>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -21,17 +22,18 @@ public:
     AlgorithmPipe(const AlgorithmPipe&) = delete;
     AlgorithmPipe& operator=(const AlgorithmPipe&) = delete;
 
-    void handle(const std::string&)
+    void handle(const std::string& data)
     {
-        throw std::logic_error("AlgorithmPipe::handle is not implemented");
+        std::list<std::string> result = executeSoftware(data).get();
+        getFilter().handle(result);
     }
 
-    std::future<AlgorithmResult> executeHardware(const std::string&)
+    std::future<std::list<std::string>> executeHardware(const std::string&)
     {
         throw std::logic_error("AlgorithmPipe::executeHardware is not implemented");
     }
 
-    std::future<AlgorithmResult> executeSoftware(const std::string&)
+    std::future<std::list<std::string>> executeSoftware(const std::string&)
     {
         throw std::logic_error("AlgorithmPipe::executeSoftware is not implemented");
     }
@@ -49,10 +51,10 @@ private:
 
     ResultFilter& getFilter()
     {
-        throw std::logic_error("AlgorithmPipe::getFilter is not implemented");
+        return filters_.front();
     }
 
-    std::vector<ResultFilter> filters_;
+    std::vector<ResultFilter> filters_{1};
     ActivationQueue activationQueue_;
     Scheduler scheduler_;
 };

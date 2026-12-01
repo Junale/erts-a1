@@ -1,7 +1,8 @@
 #ifndef ERTS_EXAM_ERROR_HANDLER_HPP
 #define ERTS_EXAM_ERROR_HANDLER_HPP
 
-#include <stdexcept>
+#include "UART.hpp"
+
 #include <string>
 
 class ErrorHandler {
@@ -15,9 +16,9 @@ public:
     ErrorHandler(const ErrorHandler&) = delete;
     ErrorHandler& operator=(const ErrorHandler&) = delete;
 
-    void report(const std::string&)
+    void report(const std::string& error)
     {
-        throw std::logic_error("ErrorHandler::report is not implemented");
+        UART::instance().send("ERROR: " + error);
     }
 
 private:

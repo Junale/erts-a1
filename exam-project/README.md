@@ -7,7 +7,10 @@ inheritance, and ownership from the detailed [design diagrams](mermaid%20-diagra
 Methods are defined inside their classes in `.hpp` files (implicitly inline);
 no separate ARM `.cpp` files or compiled library are needed. CMake exposes an
 `INTERFACE` target carrying the include path and C++17 requirement.
-Only constructors, singleton access, and scheduler access are implemented.
+Base64 decoding uses the header-only, MIT-licensed cppcodec v0.2 dependency,
+pinned to a specific commit and fetched by CMake without building upstream tools.
+Decoder/result filters, pipe forwarding/filter selection, and error forwarding
+are implemented. Active Object execution and UART remain unimplemented.
 All unfinished methods throw `std::logic_error` naming the method: there are no
 fake decoded strings, successful transmissions, or unfinished futures returned.
 This is not yet a working application. Exceptions here are development markers,
@@ -31,17 +34,19 @@ decoder pipe/filter; `SecretAlgorithm` by the two concrete method requests.
 ### C++ interpretations of the diagrams
 
 - Singleton classes expose `instance()` and cannot be copied.
-- `List<string>` becomes `AlgorithmResult`, a `std::vector<std::string>` containing
+- `List<string>` maps directly to `std::list<std::string>` without an alias, containing
   **every distinct word tied for the maximum frequency**, not all input words.
   An empty result means no words; exactly one nonempty word means success.
-- A request owns its input string and a `std::promise<AlgorithmResult>`.
-  The caller owns the corresponding `std::future<AlgorithmResult>`.
+- A request owns its input string and a `std::promise<std::list<std::string>>`.
+  The caller owns the corresponding `std::future<std::list<std::string>>`.
   Unlike the sequence diagram's custom Future, `std::future` has no `setResult`;
   the request fulfils the promise with `set_value` or `set_exception`.
 - The activation queue owns polymorphic requests through `std::unique_ptr`.
   `AlgorithmMethodRequest` is abstract and has a virtual destructor.
-- `getFilter()` returns a reference, not a copied filter. Filter collections are
-  declared but not populated until their worker/selection policy is implemented.
+- `getFilter()` returns a reference to one pre-created stateless filter, not a
+  copied filter. Multiple workers and load balancing are not implemented.
+- Filters accept optional next/error callbacks for isolated testing. Defaults
+  follow the singleton chain shown above; normal callers only call `handle`.
 - `AlgorithmPipe` owns one queue and a scheduler referencing that same queue.
   The added `scheduler()` accessor lets a future OS worker dispatch that queue;
   it avoids accidentally constructing a scheduler with a different queue.
@@ -51,12 +56,22 @@ decoder pipe/filter; `SecretAlgorithm` by the two concrete method requests.
 
 ## Implementation plan
 
-### 1. Agree on the protocol and bounded-input contract
+### 1. Input contract and remaining protocol decisions
 
-Before method logic, specify UART framing, Base64 alphabet/padding/whitespace
-rules, text encoding, empty-input policy, word separators, case normalisation,
-message/word limits, error frames, overload behaviour, and latency/throughput
-targets. These are not defined by the diagrams.
+The implemented decoder accepts canonical standard Base64 (`+` and `/` alphabet),
+requires padding when needed, rejects whitespace, misplaced padding and nonzero
+padding bits, and bounds encoded input to 344 characters before allocation.
+Decoded input must contain 1-256 bytes of printable ASCII or tab/CR/LF, with at
+most 16 characters per word. Word separators are exactly
+`space, LF, tab, CR, comma, period, !, ?, ;, :, (, ), double quote, single quote`.
+Text is forwarded unchanged, including case and separators. At least one word
+(a nonempty run of non-separator characters) is required; empty, whitespace-only,
+and separator-only messages are rejected before reaching the algorithm.
+
+Still specify UART framing, algorithm case normalisation, final error framing,
+overload behaviour, and latency/throughput targets. These are not defined by the
+diagrams. Error reporting currently passes `ERROR: ` followed by the error
+description to the unchanged UART stub; this is not a serial framing protocol.
 
 Use the existing [HLS kernel](src/hls/hls.cpp) as evidence, not an implicit
 requirement: it currently accepts at most 256 input bytes, stores words up to
@@ -64,10 +79,10 @@ requirement: it currently accepts at most 256 input bytes, stores words up to
 It silently truncates longer words and returns the first maximum on a tie.
 Those behaviours must not silently become the system contract.
 
-For initial HW/SW parity, propose rejecting messages over 256 decoded bytes and
-words over 16 characters, and sharing the kernel's ASCII separator/case rules.
-Confirm these limits before implementation; never truncate to make input fit.
-Calculate the encoded-frame limit from the agreed decoded limit and framing.
+The decoder now enforces the agreed 256-byte/16-character limits and separator
+rules without truncation. These constraints also need enforcement at any future
+entry point that bypasses the decoder. Framing overhead is not part of the
+344-character Base64 payload limit.
 
 ### 2. Implement the synchronous software reference and result validation
 
@@ -77,6 +92,8 @@ Calculate the encoded-frame limit from the agreed decoded limit and framing.
 | `ResultFilter::validate` | Accept exactly one nonempty winning word. Reject zero winners and multiple winners. |
 | `ResultFilter::handle` | Validate; on failure call `ErrorHandler::report` and stop; otherwise send the sole winner through `UART::send`. |
 
+Result-filter methods are implemented. The software request remains stubbed.
+
 Keep the counting routine independent of UART and scheduling so it can be tested
 as the software reference for the accelerator. Add that helper when implementing
 the algorithm, rather than adding an empty abstraction now.
@@ -85,11 +102,16 @@ the algorithm, rather than adding an empty abstraction now.
 
 | Class/method | Planned logic |
 | --- | --- |
-| `Base64DecoderFilter::base64Decode` | Decode only the agreed Base64 form. Detect invalid characters, invalid padding/length, and noncanonical trailing bits; enforce output bounds before writing. Malformed input must be distinguishable from a valid empty decode. |
-| `Base64DecoderFilter::validate` | Check decoded length, allowed text bytes, and agreed word-length constraints; do not silently normalise invalid input. |
+| `Base64DecoderFilter::base64Decode` | Bound encoded input before decoding with cppcodec. Compare re-encoded output with the input to enforce canonical Base64, including zero padding bits. Translate library parse errors into the filter's decoding error. |
+| `Base64DecoderFilter::validate` | Check decoded length, allowed text bytes, word-length constraints, and presence of at least one word; do not silently normalise invalid input. |
 | `Base64DecoderFilter::handle` | Decode, validate, and forward accepted text to `AlgorithmPipe::handle`; report a specific decoding/validation failure exactly once and do not forward it. Catch only the defined decoding failures, not arbitrary programming errors. |
 | `Base64DecoderPipe::getFilter` | Initially return one pre-created stateless decoder filter. Do not equate a vector of filters with parallel execution. |
 | `Base64DecoderPipe::handle` | Delegate one complete encoded frame to the selected filter. |
+
+All methods in this section are implemented. Invalid decoding reports the
+specific decoding error; failed decoded-text validation reports
+`Invalid decoded message`. Both stop processing. Only decoding exceptions from
+the decode operation itself are caught; downstream failures propagate.
 
 ### 4. Implement the Active Object and completion flow
 
@@ -103,7 +125,12 @@ the algorithm, rather than adding an empty abstraction now.
 | `AlgorithmPipe::executeSoftware` | Construct promise, obtain future once, create the software request, enqueue it through the scheduler, and return the future without waiting. Submission failures must be explicit. |
 | `AlgorithmPipe::executeHardware` | Use the same submission path, but construct a hardware request. Never silently fall back to software. |
 | `AlgorithmPipe::getFilter` | Initially return one pre-created stateless result filter. |
-| `AlgorithmPipe::handle` | Select the deployment's backend, submit, await completion in the caller task, then pass winners to the result filter. Translate defined execution failures to `ErrorHandler::report` once. |
+| `AlgorithmPipe::handle` | Currently submit to the software execution entry point, await completion in the caller task, then pass winners to the result filter. Backend selection and handling of defined execution failures belong to the later Active Object implementation. |
+
+`AlgorithmPipe::getFilter` and `handle` are wired. All Active Object methods
+remain stubbed: valid decoder input currently reaches
+`AlgorithmPipe::executeSoftware` and throws its explicit not-implemented error.
+No temporary synchronous algorithm bypass or dummy result has been added.
 
 The diagram labelled "Synchronous Design" actually describes the Active Object
 internals. The sequence's `future.get()` blocks its caller: the scheduler **must**
@@ -127,6 +154,10 @@ it. Do not claim deterministic timing from this scaffold.
 | `UART::send` | Encode the agreed response framing, handle partial writes, and serialise complete writes so results/errors cannot interleave. |
 | `ErrorHandler::report` | Format a protocol error response and send it through UART. A UART failure must propagate to the top-level runtime fault path, not recursively call the same reporter. |
 
+Error forwarding is implemented using the prefix described above. UART is
+unchanged, so result/error output currently throws `UART::send is not implemented`.
+Errors from UART are not swallowed or recursively reported.
+
 Add a board composition/startup entry point only once the runtime is available:
 initialise UART and bounded pools, start the scheduler worker, process input,
 then stop accepting work, complete/cancel pending promises, wake/join the worker,
@@ -142,7 +173,7 @@ and fulfil its promise or store the defined failure.
 **Required HLS contract change:** the current kernel returns only `best_word`
 and `best_count`, losing tie information required by `ResultFilter`. Extend the
 kernel and its testbench to return all tied winners with a bounded count/buffer
-(matching `AlgorithmResult`), or agree on an explicitly revised typed result
+(matching `std::list<std::string>`), or agree on an explicitly revised typed result
 contract carrying uniqueness status across both backends and update the
 diagrams/interfaces together. A single word/count cannot establish uniqueness.
 The existing HLS files are unchanged by this scaffold.
@@ -170,7 +201,7 @@ and UART, and compare HW/SW against the agreed requirements.
 
 ## Build the scaffold
 
-With a configured C++17 compiler and CMake:
+With a configured C++17 compiler, Git, and CMake:
 
 ```powershell
 cmake -S .\exam-project -B .\exam-project\build
@@ -179,6 +210,11 @@ ctest --test-dir .\exam-project\build --output-on-failure
 ```
 
 For multi-configuration generators, add `--config Debug` to the build command
-and `-C Debug` to CTest. The library excludes HLS synthesis sources and needs no
-board SDK. The temporary scaffold tests verify that unfinished pipeline and
-execution entry points fail explicitly, not that the eventual system works.
+and `-C Debug` to CTest. Initial configuration needs network access to fetch
+cppcodec. For an offline build, supply an existing checkout of the pinned commit
+using `-DFETCHCONTENT_SOURCE_DIR_CPPCODEC="C:\path\to\cppcodec"` when configuring.
+The library excludes HLS synthesis sources and needs no
+board SDK. Tests verify exact decoded output, validation limits, malformed
+Base64 rejection, exclusive success/error routing, and the unchanged execution
+and UART boundaries. Active Object scaffold checks remain until implementation;
+this is not yet a working end-to-end board application.

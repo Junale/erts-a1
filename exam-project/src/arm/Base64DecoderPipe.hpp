@@ -3,7 +3,6 @@
 
 #include "Base64DecoderFilter.hpp"
 
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -18,19 +17,19 @@ public:
     Base64DecoderPipe(const Base64DecoderPipe&) = delete;
     Base64DecoderPipe& operator=(const Base64DecoderPipe&) = delete;
 
-    void handle(const std::string&)
+    void handle(const std::string& data)
     {
-        throw std::logic_error("Base64DecoderPipe::handle is not implemented");
+        getFilter().handle(data);
     }
 
 private:
     Base64DecoderPipe() = default;
     Base64DecoderFilter& getFilter()
     {
-        throw std::logic_error("Base64DecoderPipe::getFilter is not implemented");
+        return filters_.front();
     }
 
-    std::vector<Base64DecoderFilter> filters_;
+    std::vector<Base64DecoderFilter> filters_{1};
 };
 
 #endif

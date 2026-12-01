@@ -1,22 +1,45 @@
 #ifndef ERTS_EXAM_RESULT_FILTER_HPP
 #define ERTS_EXAM_RESULT_FILTER_HPP
 
-#include "AlgorithmMethodRequest.hpp"
+#include "ErrorHandler.hpp"
+#include "UART.hpp"
 
-#include <stdexcept>
+#include <functional>
+#include <list>
+#include <string>
+#include <utility>
 
 class ResultFilter {
 public:
-    void handle(const AlgorithmResult&)
+    using Handler = std::function<void(const std::string&)>;
+
+    explicit ResultFilter(
+        Handler next = [](const std::string& word) { UART::instance().send(word); },
+        Handler reportError = [](const std::string& error) {
+            ErrorHandler::instance().report(error);
+        })
+        : next_(std::move(next)), reportError_(std::move(reportError))
     {
-        throw std::logic_error("ResultFilter::handle is not implemented");
+    }
+
+    void handle(const std::list<std::string>& data)
+    {
+        if (!validate(data)) {
+            reportError_("Expected exactly one nonempty most frequent word");
+            return;
+        }
+
+        next_(data.front());
     }
 
 private:
-    bool validate(const AlgorithmResult&)
+    bool validate(const std::list<std::string>& data)
     {
-        throw std::logic_error("ResultFilter::validate is not implemented");
+        return data.size() == 1 && !data.front().empty();
     }
+
+    Handler next_;
+    Handler reportError_;
 };
 
 #endif

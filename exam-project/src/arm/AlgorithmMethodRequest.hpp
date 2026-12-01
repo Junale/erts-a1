@@ -2,15 +2,13 @@
 #define ERTS_EXAM_ALGORITHM_METHOD_REQUEST_HPP
 
 #include <future>
+#include <list>
 #include <string>
 #include <utility>
-#include <vector>
-
-using AlgorithmResult = std::vector<std::string>;
 
 class AlgorithmMethodRequest {
 public:
-    AlgorithmMethodRequest(std::string data, std::promise<AlgorithmResult> promise)
+    AlgorithmMethodRequest(std::string data, std::promise<std::list<std::string>> promise)
         : data_(std::move(data)), promise_(std::move(promise))
     {
     }
@@ -24,7 +22,7 @@ public:
 
 protected:
     std::string data_;
-    std::promise<AlgorithmResult> promise_;
+    std::promise<std::list<std::string>> promise_;
 };
 
 #endif
