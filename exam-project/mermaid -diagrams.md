@@ -139,19 +139,23 @@ classDiagram
     direction BT
     class CommunicationHandler {
         <<singleton>>
+        - responseQueue: Queue~String~
+        + handleRequests(): void
+        + handleResponses(): void
+        + sendResponse(data: string): void
     }
     class ErrorHandler {
         <<singleton>>
-        + report(error): void
+        + report(error: string): void
     }
     class Base64DecoderFilter{
         - base64Decode(data: string): string
-        - validate(decodedData): bool
-        + handle(data): void
+        - validate(decodedData: string): bool
+        + handle(data: string): void
     }
     class ResultFilter{
-        - validate(data): bool
-        + handle(data): void
+        - validate(data: list~string~): bool
+        + handle(data: list~string~): void
     }
 
     ErrorHandler --> CommunicationHandler
@@ -168,9 +172,11 @@ classDiagram
 ---
 classDiagram
     class CommunicationHandler{
-        - responseQueue: ResponseQueue
-        + handleRequest(request)
-        + handleResponse(response)
+        <<singleton>>
+        - responseQueue: Queue~String~
+        + handleRequests()
+        + handleResponses()
+        + sendResponse(data: string): void
     }
     class Base64DecoderPipe{
         <<singleton>>
@@ -180,8 +186,8 @@ classDiagram
     }
     class Base64DecoderFilter{
         - base64Decode(data: string): string
-        - validate(decodedData): bool
-        + handle(data): void
+        - validate(decodedData: string): bool
+        + handle(data: string): void
     }
 
     class AlgorithmPipe{
@@ -195,8 +201,8 @@ classDiagram
     }
 
     class ResultFilter{
-        - validate(data): bool
-        + handle(data): void
+        - validate(data: list~string~): bool
+        + handle(data: list~string~): void
     }
 
     CommunicationHandler --> Base64DecoderPipe
@@ -204,6 +210,42 @@ classDiagram
     Base64DecoderFilter "*" --> "1" AlgorithmPipe
     AlgorithmPipe "1" --> "*" ResultFilter
     ResultFilter --> CommunicationHandler
+
+```
+
+```mermaid
+---
+    title: Asynchronous Design Sequence Diagram
+---
+sequenceDiagram
+    participant Main
+    participant CommunicationHandler
+    participant Base64DecoderPipe
+    participant Base64DecoderFilter
+    participant AlgorithmPipe
+    participant ResultFilter
+    participant ErrorHandler
+
+    Main->>CommunicationHandler: handleRequests()
+    Main->>CommunicationHandler: handleResponses()
+
+    loop
+        CommunicationHandler->>Base64DecoderPipe: handle(data)
+        Base64DecoderPipe->>Base64DecoderFilter: handle(data)
+        Base64DecoderFilter->>AlgorithmPipe: handle(data)
+        AlgorithmPipe->>ResultFilter: handle(data)
+        ResultFilter-->>CommunicationHandler: sendResponse(data)
+        
+
+        alt Error Occurs in Base64DecoderFilter
+            Base64DecoderFilter->>ErrorHandler: report(error)
+            ErrorHandler-->>CommunicationHandler: sendResponse(error)
+        end
+        alt Error Occurs in ResultFilter
+            ResultFilter->>ErrorHandler: report(error)
+            ErrorHandler-->>CommunicationHandler: sendResponse(error)
+        end
+    end
 
 ```
 
@@ -285,11 +327,8 @@ sequenceDiagram
     Scheduler->>+ActivationQueue: dequeue()
     ActivationQueue-->>-Scheduler: request
     Scheduler->>+AlgorithmMethodRequest: execute()
-    AlgorithmMethodRequest->>+Future: setResult(List~string~)
+    AlgorithmMethodRequest->>+Future: setResult(List<string>)
     Future-->>-AlgorithmMethodRequest: 
     AlgorithmMethodRequest-->>-Scheduler: 
-    Future-->>-AlgorithmPipe: List~string~
-    
-
-    
+    Future-->>-AlgorithmPipe: List<string>    
 ```
