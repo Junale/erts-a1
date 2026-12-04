@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -45,7 +46,9 @@ int main()
         for (int id : {1, -1, 2}) {
             std::promise<std::list<std::string>> promise;
             futures.push_back(promise.get_future());
-            queue.enqueue(std::make_unique<TestRequest>(id, order, std::move(promise)));
+            std::unique_ptr<TestRequest> request(
+                new TestRequest(id, order, std::move(promise)));
+            queue.enqueue(std::move(request));
         }
         {
             Scheduler scheduler(queue);
@@ -64,8 +67,9 @@ int main()
 
         bool rejected = false;
         try {
-            queue.enqueue(std::make_unique<TestRequest>(
-                3, order, std::promise<std::list<std::string>>{}));
+            std::unique_ptr<TestRequest> request(
+                new TestRequest(3, order, std::promise<std::list<std::string>>{}));
+            queue.enqueue(std::move(request));
         } catch (const std::logic_error& error) {
             rejected = std::string(error.what()) == "Activation queue is closed";
         }

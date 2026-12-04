@@ -28,7 +28,7 @@ add_library(secret_message STATIC
 )
 target_include_directories(secret_message PUBLIC src/arm)
 target_include_directories(secret_message SYSTEM PUBLIC "${cppcodec_SOURCE_DIR}")
-target_compile_features(secret_message PUBLIC cxx_std_17)
+target_compile_features(secret_message PUBLIC cxx_std_11)
 target_link_libraries(secret_message PUBLIC Threads::Threads)
 set_target_properties(secret_message PROPERTIES CXX_EXTENSIONS OFF)
 

@@ -1,17 +1,17 @@
 #include "SoftwareAlgorithmMethodRequest.hpp"
 
+#include <cstring>
 #include <map>
-#include <string_view>
 #include <utility>
 
 void SoftwareAlgorithmMethodRequest::execute()
 {
-    constexpr std::string_view separators = " \n\t\r,.!?;:()\"'";
+    const char* separators = " \n\t\r,.!?;:()\"'";
     std::map<std::string, int> counts;
     std::string currentWord;
     // A trailing separator flushes the last word.
     for (char c : data_ + ' ') {
-        if (separators.find(c) != std::string_view::npos) {
+        if (std::strchr(separators, c) != nullptr) {
             if (!currentWord.empty()) {
                 ++counts[currentWord];
                 currentWord.clear();
@@ -26,13 +26,14 @@ void SoftwareAlgorithmMethodRequest::execute()
 
     int maximum = 0;
     std::list<std::string> winners;
-    for (const auto& [word, count] : counts) {
-        if (count > maximum) {
-            maximum = count;
+    for (std::map<std::string, int>::const_iterator entry = counts.begin();
+         entry != counts.end(); ++entry) {
+        if (entry->second > maximum) {
+            maximum = entry->second;
             winners.clear();
         }
-        if (count == maximum) {
-            winners.push_back(word);
+        if (entry->second == maximum) {
+            winners.push_back(entry->first);
         }
     }
     promise_.set_value(std::move(winners));

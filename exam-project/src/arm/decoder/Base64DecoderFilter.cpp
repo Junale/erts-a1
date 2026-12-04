@@ -5,7 +5,7 @@
 #include <cppcodec/parse_error.hpp>
 
 #include <stdexcept>
-#include <string_view>
+#include <cstring>
 
 void Base64DecoderFilter::handle(const std::string& data)
 {
@@ -41,14 +41,14 @@ bool Base64DecoderFilter::validate(const std::string& decodedData)
         return false;
     }
 
-    constexpr std::string_view separators = " \n\t\r,.!?;:()\"'";
+    const char* separators = " \n\t\r,.!?;:()\"'";
     std::size_t wordLength = 0;
     bool hasWord = false;
     for (unsigned char c : decodedData) {
         if ((c < ' ' || c > '~') && c != '\n' && c != '\t' && c != '\r') {
             return false;
         }
-        if (separators.find(static_cast<char>(c)) != std::string_view::npos) {
+        if (std::strchr(separators, static_cast<char>(c)) != nullptr) {
             wordLength = 0;
         } else {
             hasWord = true;

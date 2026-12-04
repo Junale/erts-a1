@@ -17,7 +17,7 @@ The ARM source is grouped by responsibility, with headers beside their implement
 
 ## Build and run
 
-Run these commands from the repository root with CMake, Git, and a C++17 compiler
+Run these commands from the repository root with CMake, Git, and a C++11 compiler
 installed. Initial configuration downloads cppcodec.
 
 ```powershell

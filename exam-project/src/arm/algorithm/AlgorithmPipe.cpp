@@ -26,7 +26,8 @@ std::future<std::list<std::string>> AlgorithmPipe::executeSoftware(const std::st
 {
     std::promise<std::list<std::string>> promise;
     auto future = promise.get_future();
-    auto request = std::make_unique<SoftwareAlgorithmMethodRequest>(data, std::move(promise));
+    std::unique_ptr<SoftwareAlgorithmMethodRequest> request(
+        new SoftwareAlgorithmMethodRequest(data, std::move(promise)));
     scheduler_.enqueue(std::move(request));
     return future;
 }
