@@ -2,31 +2,57 @@
 #include <cstring>
 #include <iostream>
 
-#define MAX_TEXT 256
-#define MAX_WORD_LEN 16
+#define SIMPLE_MAX_TEXT 256
+#define SIMPLE_MAX_WORDS 128
+#define SIMPLE_WORD_SIZE 17
 
-void word_frequency(char text[MAX_TEXT], int length,
-                    char best_word[MAX_WORD_LEN + 1], int *best_count);
+// Input is validated by the ARM pipeline: at most 256 bytes and 16 bytes per word.
+// Only the first winner_count rows of best_words contain results.
+void word_frequency_simple(const char text[SIMPLE_MAX_TEXT], int length,
+                           char best_words[SIMPLE_MAX_WORDS][SIMPLE_WORD_SIZE],
+                           int *winner_count, int *best_count);
 
-int main() {
+int main()
+{
 
-  char text[MAX_TEXT] = "hello world hello FPGA world hello";
+  char text[SIMPLE_MAX_TEXT] = "hello world hello FPGA world hello";
 
-  char result[MAX_WORD_LEN + 1];
-  int frequency = 0;
+  char best_words[SIMPLE_MAX_WORDS][SIMPLE_WORD_SIZE] = {};
+  int winner_count = 0;
+  int best_count = 0;
 
   int length = strlen(text);
 
-  word_frequency(text, length, result, &frequency);
+  // Call the updated HLS function
+  word_frequency_simple(text, length, best_words,
+                        &winner_count, &best_count);
 
   std::cout << "Input: " << text << std::endl;
 
-  std::cout << "Most frequent word: " << result << std::endl;
+  std::cout << "Number of winning words: "
+            << winner_count << std::endl;
 
-  std::cout << "Frequency: " << frequency << std::endl;
+  std::cout << "Maximum frequency: "
+            << best_count << std::endl;
 
-  if (strcmp(result, "hello") == 0 && frequency == 3) {
+  std::cout << "Most frequent word(s):" << std::endl;
 
+  for (int i = 0; i < winner_count; i++)
+  {
+    std::cout << best_words[i] << std::endl;
+  }
+
+  // Expected result:
+  // hello -> 3
+  // world -> 2
+  // FPGA  -> 1
+
+  bool passed = (winner_count == 1 &&
+                 best_count == 3 &&
+                 strcmp(best_words[0], "hello") == 0);
+
+  if (passed)
+  {
     std::cout << "TEST PASSED" << std::endl;
     return 0;
   }
