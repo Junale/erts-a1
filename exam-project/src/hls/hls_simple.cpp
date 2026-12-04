@@ -1,3 +1,5 @@
+#include "./hls_simple.hpp"
+
 #define SIMPLE_MAX_TEXT 256
 #define SIMPLE_MAX_WORDS 128
 #define SIMPLE_WORD_SIZE 17

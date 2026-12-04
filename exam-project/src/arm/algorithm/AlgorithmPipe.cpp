@@ -1,5 +1,5 @@
-#include "AlgorithmPipe.hpp"
-#include "SoftwareAlgorithmMethodRequest.hpp"
+#include "./AlgorithmPipe.hpp"
+#include "./SoftwareAlgorithmMethodRequest.hpp"
 
 #include <memory>
 #include <stdexcept>
@@ -22,17 +22,16 @@ void AlgorithmPipe::handle(const std::string& data)
     getFilter().handle(result);
 }
 
-std::future<std::list<std::string>> AlgorithmPipe::executeSoftware(const std::string& data)
+AlgorithmResult AlgorithmPipe::executeSoftware(const std::string& data)
 {
-    std::promise<std::list<std::string>> promise;
-    auto future = promise.get_future();
+    AlgorithmResult result;
     std::unique_ptr<SoftwareAlgorithmMethodRequest> request(
-        new SoftwareAlgorithmMethodRequest(data, std::move(promise)));
+        new SoftwareAlgorithmMethodRequest(data, result));
     scheduler_.enqueue(std::move(request));
-    return future;
+    return result;
 }
 
-std::future<std::list<std::string>> AlgorithmPipe::executeHardware(const std::string&)
+AlgorithmResult AlgorithmPipe::executeHardware(const std::string&)
 {
     throw std::logic_error("AlgorithmPipe::executeHardware is not implemented");
 }

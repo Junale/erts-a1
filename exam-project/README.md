@@ -17,13 +17,28 @@ The ARM source is grouped by responsibility, with headers beside their implement
 
 ## Build and run
 
-Run these commands from the repository root with CMake, Git, and a C++11 compiler
-installed. Initial configuration downloads cppcodec.
+This application targets the Xilinx SDK FreeRTOS BSP; it is not a host-threaded
+demo. Build it with the SDK's ARM toolchain and BSP headers/libraries. For CMake
+builds, set `ERTS_FREERTOS_INCLUDE_DIRS` and `ERTS_FREERTOS_LIBRARIES` to the
+FreeRTOS/BSP paths and link inputs supplied by that BSP. Initial configuration
+also downloads cppcodec.
 
-```powershell
-cmake -S .\exam-project -B .\exam-project\build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
-cmake --build .\exam-project\build
-.\exam-project\build\secret_message_demo.exe
+The demo queues its initial request, creates the request and response tasks, and
+starts the FreeRTOS scheduler. The scheduler is expected to run on the Cortex-A9
+target; the host CMake compiler cannot validate the BSP integration.
+`CommunicationHandler::shutdown()` drains queued requests, stops the algorithm
+worker and both communication tasks, then returns; the demo runs them for the
+application lifetime.
+
+The CMake test executables also require a running FreeRTOS scheduler and BSP.
+They are not runnable as ordinary desktop CTest programs.
+
+```sh
+cmake -S exam-project -B exam-project/build \
+  -DCMAKE_CXX_COMPILER=<Xilinx-SDK-C++-compiler> \
+  -DERTS_FREERTOS_INCLUDE_DIRS="<BSP-and-FreeRTOS-include-paths>" \
+  -DERTS_FREERTOS_LIBRARIES="<BSP-and-FreeRTOS-link-libraries>"
+cmake --build exam-project/build
 ```
 
 The demo processes the sample message in `main.cpp` and prints its unique most
@@ -39,11 +54,13 @@ path and read the response queue, without replacing pipeline stages with callbac
 
 ## Algorithm execution
 
-`AlgorithmPipe` submits software requests to a thread-safe activation queue.
-One scheduler worker executes them in FIFO order and fulfils their promises;
-the pipeline waits on each future before passing the result to `ResultFilter`.
-Scheduler destruction closes the queue, finishes pending requests, and joins
-the worker. Request failures propagate through their futures.
+`AlgorithmPipe` submits software requests to a 10-entry FreeRTOS queue. A
+FreeRTOS scheduler task executes them in FIFO order and publishes either a
+result or an error through a binary semaphore-backed `AlgorithmResult`.
+Queue-full sends block rather than dropping requests. Scheduler destruction
+closes the queue, drains pending requests, and waits for the worker task to exit.
+Request failures propagate as error strings and are rethrown as
+`std::runtime_error` by `AlgorithmResult::get()`.
 
 The software algorithm counts words without regard to ASCII letter case and
 returns every word tied for the highest frequency. `ResultFilter` forwards a
@@ -60,7 +77,7 @@ The new HLS interface accepts already-validated text (0-256 bytes, words up to
 16 bytes). Its output buffer holds 128 null-terminated words of 17 bytes each;
 only the first `winner_count` entries are valid. No words yields zero winners
 and a frequency of zero. It uses fixed buffers and no dynamic allocation.
-The host tests exercise its C++ behaviour; FPGA synthesis and hardware
+The test cases exercise its C++ behaviour; FPGA synthesis and hardware
 integration still need the HLS tools and IP core. `executeHardware()` remains
 explicitly unimplemented.
 

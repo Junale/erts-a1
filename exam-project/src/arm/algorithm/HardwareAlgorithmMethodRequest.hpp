@@ -1,7 +1,7 @@
 #ifndef ERTS_EXAM_HARDWARE_ALGORITHM_METHOD_REQUEST_HPP
 #define ERTS_EXAM_HARDWARE_ALGORITHM_METHOD_REQUEST_HPP
 
-#include "active_object/AlgorithmMethodRequest.hpp"
+#include "../active_object/AlgorithmMethodRequest.hpp"
 
 class HardwareAlgorithmMethodRequest : public AlgorithmMethodRequest {
 public:

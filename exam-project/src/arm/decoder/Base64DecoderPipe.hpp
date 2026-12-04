@@ -1,7 +1,7 @@
 #ifndef ERTS_EXAM_BASE64_DECODER_PIPE_HPP
 #define ERTS_EXAM_BASE64_DECODER_PIPE_HPP
 
-#include "Base64DecoderFilter.hpp"
+#include "./Base64DecoderFilter.hpp"
 
 #include <string>
 #include <vector>

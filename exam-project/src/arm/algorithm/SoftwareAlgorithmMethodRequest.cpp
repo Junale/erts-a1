@@ -1,4 +1,4 @@
-#include "SoftwareAlgorithmMethodRequest.hpp"
+#include "./SoftwareAlgorithmMethodRequest.hpp"
 
 #include <cstring>
 #include <map>
@@ -36,5 +36,5 @@ void SoftwareAlgorithmMethodRequest::execute()
             winners.push_back(entry->first);
         }
     }
-    promise_.set_value(std::move(winners));
+    setValue(std::move(winners));
 }

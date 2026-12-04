@@ -1,5 +1,5 @@
-#include "Base64DecoderFilter.hpp"
-#include "algorithm/AlgorithmPipe.hpp"
+#include "./Base64DecoderFilter.hpp"
+#include "../algorithm/AlgorithmPipe.hpp"
 
 #include <cppcodec/base64_rfc4648.hpp>
 #include <cppcodec/parse_error.hpp>

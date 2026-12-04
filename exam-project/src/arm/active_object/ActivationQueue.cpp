@@ -1,46 +1,107 @@
-#include "ActivationQueue.hpp"
+#include "./ActivationQueue.hpp"
 
+#include <new>
 #include <stdexcept>
 #include <utility>
+
+namespace {
+const UBaseType_t activationQueueLength = 10;
+
+void takeMutex(SemaphoreHandle_t mutex)
+{
+    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE) {
+        throw std::runtime_error("Unable to lock activation queue");
+    }
+}
+
+void giveMutex(SemaphoreHandle_t mutex)
+{
+    if (xSemaphoreGive(mutex) != pdTRUE) {
+        throw std::runtime_error("Unable to unlock activation queue");
+    }
+}
+}
+
+ActivationQueue::ActivationQueue()
+    : requests_(xQueueCreate(activationQueueLength, sizeof(AlgorithmMethodRequest*))),
+      mutex_(xSemaphoreCreateMutex())
+{
+    if (requests_ == nullptr || mutex_ == nullptr) {
+        if (requests_ != nullptr) {
+            vQueueDelete(requests_);
+        }
+        if (mutex_ != nullptr) {
+            vSemaphoreDelete(mutex_);
+        }
+        throw std::bad_alloc();
+    }
+}
+
+ActivationQueue::~ActivationQueue()
+{
+    AlgorithmMethodRequest* request = nullptr;
+    while (xQueueReceive(requests_, &request, 0) == pdPASS) {
+        delete request;
+    }
+    vQueueDelete(requests_);
+    vSemaphoreDelete(mutex_);
+}
 
 void ActivationQueue::enqueue(std::unique_ptr<AlgorithmMethodRequest> request)
 {
     if (!request) {
         throw std::invalid_argument("Cannot enqueue an empty algorithm request");
     }
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (closed_) {
-            throw std::logic_error("Activation queue is closed");
-        }
-        requests_.push(std::move(request));
+    takeMutex(mutex_);
+    if (closed_) {
+        giveMutex(mutex_);
+        throw std::logic_error("Activation queue is closed");
     }
-    available_.notify_one();
+
+    AlgorithmMethodRequest* rawRequest = request.get();
+    const BaseType_t status = xQueueSend(requests_, &rawRequest, portMAX_DELAY);
+    const BaseType_t unlockStatus = xSemaphoreGive(mutex_);
+    if (status != pdPASS) {
+        throw std::runtime_error("Unable to enqueue algorithm request");
+    }
+    request.release();
+    if (unlockStatus != pdTRUE) {
+        throw std::runtime_error("Unable to unlock activation queue");
+    }
 }
 
 std::unique_ptr<AlgorithmMethodRequest> ActivationQueue::dequeue()
 {
-    std::unique_lock<std::mutex> lock(mutex_);
-    available_.wait(lock, [this] { return closed_ || !requests_.empty(); });
-    if (requests_.empty()) {
+    AlgorithmMethodRequest* request = nullptr;
+    if (xQueueReceive(requests_, &request, portMAX_DELAY) != pdPASS) {
+        throw std::runtime_error("Unable to dequeue algorithm request");
+    }
+    if (request == nullptr) {
         return nullptr; // A closed, drained queue signals the worker to stop.
     }
-    auto request = std::move(requests_.front());
-    requests_.pop();
-    return request;
+    return std::unique_ptr<AlgorithmMethodRequest>(request);
 }
 
 bool ActivationQueue::isEmpty() const
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    return requests_.empty();
+    return uxQueueMessagesWaiting(requests_) == 0;
 }
 
 void ActivationQueue::close()
 {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        closed_ = true;
+    takeMutex(mutex_);
+    if (closed_) {
+        giveMutex(mutex_);
+        return;
     }
-    available_.notify_all();
+    closed_ = true;
+    AlgorithmMethodRequest* stopSignal = nullptr;
+    const BaseType_t status = xQueueSend(requests_, &stopSignal, portMAX_DELAY);
+    const BaseType_t unlockStatus = xSemaphoreGive(mutex_);
+    if (status != pdPASS) {
+        throw std::runtime_error("Unable to stop activation queue");
+    }
+    if (unlockStatus != pdTRUE) {
+        throw std::runtime_error("Unable to unlock activation queue");
+    }
 }

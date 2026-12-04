@@ -1,4 +1,4 @@
-#include "Base64DecoderPipe.hpp"
+#include "./Base64DecoderPipe.hpp"
 
 Base64DecoderPipe::Base64DecoderPipe()
     : filters_(1)

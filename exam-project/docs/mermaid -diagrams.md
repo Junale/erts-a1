@@ -138,7 +138,12 @@ classDiagram
     direction BT
     class CommunicationHandler {
         <<singleton>>
+        - requestQueue: FreeRTOS Queue
         - responseQueue: Queue~String~
+        - requestTask: TaskHandle
+        - responseTask: TaskHandle
+        + run(): void
+        + shutdown(): void
         + handleRequests(): void
         + handleRequest(data: string): void
         + handleResponses(): void
@@ -175,7 +180,12 @@ classDiagram
 classDiagram
     class CommunicationHandler{
         <<singleton>>
+        - requestQueue: FreeRTOS Queue
         - responseQueue: Queue~String~
+        - requestTask: TaskHandle
+        - responseTask: TaskHandle
+        + run()
+        + shutdown()
         + handleRequests()
         + handleRequest(data: string): void
         + handleResponses()
@@ -231,7 +241,7 @@ sequenceDiagram
     participant ErrorHandler
 
     Main->>CommunicationHandler: run()
-    Note over CommunicationHandler: Starts request and response workers
+    Note over CommunicationHandler: Creates request/response tasks and starts FreeRTOS
 
     par Request worker
         loop
@@ -282,19 +292,22 @@ classDiagram
         - getFilter(): ResultFilter
         - activationQueue: ActivationQueue
         + handle(data: string): void
-        + executeHardware(data: string): Future~List~string~~
-        + executeSoftware(data: string): Future~List~string~~
+        + executeHardware(data: string): AlgorithmResult
+        + executeSoftware(data: string): AlgorithmResult
     }
 
     class Scheduler {
         - activationQueue: ActivationQueue
-        - worker: Thread
+        - worker: TaskHandle
+        - completed: Semaphore
         + enqueue(request: AlgorithmMethodRequest): void
+        + shutdown(): void
         + dispatch(): void
     }
 
     class ActivationQueue {
-        - requests: Queue~AlgorithmMethodRequest~
+        - requests: FreeRTOS Queue
+        - mutex: FreeRTOS Mutex
         + enqueue(request: AlgorithmMethodRequest): void
         + dequeue(): AlgorithmMethodRequest
         + isEmpty(): bool
@@ -304,9 +317,16 @@ classDiagram
 
     class AlgorithmMethodRequest {
         - string: data
-        - promise: Promise~List~string~~
+        - result: AlgorithmResult State
         + execute(): void
         + setException(error): void
+    }
+
+    class AlgorithmResult {
+        - ready: Binary Semaphore
+        - value: List~string~
+        - error: string
+        + get(): List~string~
     }
 
     class SoftwareAlgorithmMethodRequest {
@@ -333,26 +353,23 @@ classDiagram
 ```mermaid
 sequenceDiagram
     participant AlgorithmPipe
-    participant Future
-    participant Promise
+    participant AlgorithmResult
     participant ActivationQueue
     participant Scheduler
     participant AlgorithmMethodRequest
 
-    AlgorithmPipe->>Promise: construct()
-    AlgorithmPipe->>Promise: get_future()
-    Promise-->>AlgorithmPipe: future
-    AlgorithmPipe->>+AlgorithmMethodRequest: construct(data, move(promise))
+    AlgorithmPipe->>AlgorithmResult: construct()
+    AlgorithmPipe->>+AlgorithmMethodRequest: construct(data, result)
     AlgorithmMethodRequest-->>-AlgorithmPipe: request
     AlgorithmPipe->>Scheduler: enqueue(request)
     Scheduler->>ActivationQueue: enqueue(request)
-    Note over Scheduler: dispatch() runs on its worker thread
-    AlgorithmPipe->>+Future: get()
+    Note over Scheduler: dispatch() runs in a FreeRTOS task
+    AlgorithmPipe->>+AlgorithmResult: get()
     Scheduler->>+ActivationQueue: dequeue()
     ActivationQueue-->>-Scheduler: request
     Scheduler->>+AlgorithmMethodRequest: execute()
-    AlgorithmMethodRequest->>Promise: set_value(List<string>)
-    Note over Scheduler,Promise: Execution exceptions fulfil the promise with set_exception()
+    AlgorithmMethodRequest->>AlgorithmResult: publish value or error
+    Note over Scheduler,AlgorithmResult: Binary semaphore releases the waiting caller
     AlgorithmMethodRequest-->>-Scheduler: 
-    Future-->>-AlgorithmPipe: List<string>    
+    AlgorithmResult-->>-AlgorithmPipe: List<string> or error
 ```

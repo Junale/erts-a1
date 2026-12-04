@@ -1,6 +1,6 @@
-#include "algorithm/AlgorithmPipe.hpp"
-#include "active_object/Scheduler.hpp"
-#include "hls_simple.hpp"
+#include "../src/arm/algorithm/AlgorithmPipe.hpp"
+#include "../src/arm/active_object/Scheduler.hpp"
+#include "../src/hls/hls_simple.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -11,8 +11,8 @@
 
 class TestRequest : public AlgorithmMethodRequest {
 public:
-    TestRequest(int id, std::vector<int>& order, std::promise<std::list<std::string>> promise)
-        : AlgorithmMethodRequest("", std::move(promise)), id_(id), order_(order)
+    TestRequest(int id, std::vector<int>& order, const AlgorithmResult& result)
+        : AlgorithmMethodRequest("", result), id_(id), order_(order)
     {
     }
 
@@ -22,7 +22,7 @@ public:
             throw std::runtime_error("request failed");
         }
         order_.push_back(id_);
-        promise_.set_value({std::to_string(id_)});
+        setValue({std::to_string(id_)});
     }
 
 private:
@@ -42,33 +42,34 @@ int main()
     try {
         ActivationQueue queue;
         std::vector<int> order;
-        std::vector<std::future<std::list<std::string>>> futures;
+        std::vector<AlgorithmResult> results;
         for (int id : {1, -1, 2}) {
-            std::promise<std::list<std::string>> promise;
-            futures.push_back(promise.get_future());
+            AlgorithmResult result;
             std::unique_ptr<TestRequest> request(
-                new TestRequest(id, order, std::move(promise)));
+                new TestRequest(id, order, result));
             queue.enqueue(std::move(request));
+            results.push_back(std::move(result));
         }
         {
             Scheduler scheduler(queue);
         }
         check(order == std::vector<int>{1, 2} && queue.isEmpty() &&
-                  futures[0].get() == std::list<std::string>{"1"} &&
-                  futures[2].get() == std::list<std::string>{"2"},
-              "shutdown drains requests in FIFO order and joins the worker");
+                  results[0].get() == std::list<std::string>{"1"} &&
+                  results[2].get() == std::list<std::string>{"2"},
+              "shutdown drains requests in FIFO order and waits for the task");
         bool propagated = false;
         try {
-            futures[1].get();
+            results[1].get();
         } catch (const std::runtime_error& error) {
             propagated = std::string(error.what()) == "request failed";
         }
-        check(propagated, "request failure reaches its future without stopping the worker");
+        check(propagated, "request failure reaches its result without stopping the worker");
 
         bool rejected = false;
         try {
+            AlgorithmResult result;
             std::unique_ptr<TestRequest> request(
-                new TestRequest(3, order, std::promise<std::list<std::string>>{}));
+                new TestRequest(3, order, result));
             queue.enqueue(std::move(request));
         } catch (const std::logic_error& error) {
             rejected = std::string(error.what()) == "Activation queue is closed";
@@ -97,9 +98,9 @@ int main()
             {std::string(16, 'a'), {std::string(16, 'a')}, 1},
             {boundaryText, {"a"}, 128},
         };
-        std::vector<std::future<std::list<std::string>>> results;
+        std::vector<AlgorithmResult> requestResults;
         for (const auto& test : cases) {
-            results.push_back(AlgorithmPipe::instance().executeSoftware(test.text));
+            requestResults.push_back(AlgorithmPipe::instance().executeSoftware(test.text));
         }
         for (std::size_t i = 0; i < cases.size(); ++i) {
             char text[simpleMaxText] = {};
@@ -117,7 +118,8 @@ int main()
                 hardware.emplace_back(words[j]);
             }
             hardware.sort();
-            check(results[i].get() == cases[i].winners && hardware == cases[i].winners &&
+            check(requestResults[i].get() == cases[i].winners &&
+                      hardware == cases[i].winners &&
                       bestCount == cases[i].count,
                   "queued software and HLS results, case " + std::to_string(i + 1));
         }

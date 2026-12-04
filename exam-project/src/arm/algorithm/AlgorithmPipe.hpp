@@ -1,11 +1,10 @@
 #ifndef ERTS_EXAM_ALGORITHM_PIPE_HPP
 #define ERTS_EXAM_ALGORITHM_PIPE_HPP
 
-#include "active_object/ActivationQueue.hpp"
-#include "active_object/Scheduler.hpp"
-#include "ResultFilter.hpp"
+#include "../active_object/ActivationQueue.hpp"
+#include "../active_object/Scheduler.hpp"
+#include "./ResultFilter.hpp"
 
-#include <future>
 #include <list>
 #include <string>
 #include <vector>
@@ -19,8 +18,8 @@ public:
 
     void handle(const std::string& data);
 
-    std::future<std::list<std::string>> executeHardware(const std::string& data);
-    std::future<std::list<std::string>> executeSoftware(const std::string& data);
+    AlgorithmResult executeHardware(const std::string& data);
+    AlgorithmResult executeSoftware(const std::string& data);
     Scheduler& scheduler() noexcept;
 
 private:

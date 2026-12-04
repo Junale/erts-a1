@@ -1,5 +1,5 @@
-#include "ErrorHandler.hpp"
-#include "CommunicationHandler.hpp"
+#include "./ErrorHandler.hpp"
+#include "./CommunicationHandler.hpp"
 
 ErrorHandler& ErrorHandler::instance()
 {

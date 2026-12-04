@@ -11,7 +11,10 @@ if(NOT cppcodec_POPULATED)
     FetchContent_Populate(cppcodec)
 endif()
 
-find_package(Threads REQUIRED)
+set(ERTS_FREERTOS_INCLUDE_DIRS "" CACHE STRING
+    "FreeRTOS and BSP include directories for the target application")
+set(ERTS_FREERTOS_LIBRARIES "" CACHE STRING
+    "FreeRTOS and BSP libraries for the target application")
 
 add_library(secret_message STATIC
     src/arm/active_object/ActivationQueue.cpp
@@ -26,10 +29,14 @@ add_library(secret_message STATIC
     src/arm/decoder/Base64DecoderFilter.cpp
     src/arm/decoder/Base64DecoderPipe.cpp
 )
-target_include_directories(secret_message PUBLIC src/arm)
 target_include_directories(secret_message SYSTEM PUBLIC "${cppcodec_SOURCE_DIR}")
+if(ERTS_FREERTOS_INCLUDE_DIRS)
+    target_include_directories(secret_message PUBLIC ${ERTS_FREERTOS_INCLUDE_DIRS})
+endif()
 target_compile_features(secret_message PUBLIC cxx_std_11)
-target_link_libraries(secret_message PUBLIC Threads::Threads)
+if(ERTS_FREERTOS_LIBRARIES)
+    target_link_libraries(secret_message PUBLIC ${ERTS_FREERTOS_LIBRARIES})
+endif()
 set_target_properties(secret_message PROPERTIES CXX_EXTENSIONS OFF)
 
 add_executable(secret_message_demo main.cpp)
@@ -44,7 +51,6 @@ if(BUILD_TESTING)
     add_test(NAME pipeline_validation COMMAND pipeline_validation)
 
     add_executable(active_object tests/active_object.cpp src/hls/hls_simple.cpp)
-    target_include_directories(active_object PRIVATE src/hls)
     target_link_libraries(active_object PRIVATE secret_message)
     set_target_properties(active_object PROPERTIES CXX_EXTENSIONS OFF)
     add_test(NAME active_object COMMAND active_object)
