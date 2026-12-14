@@ -5,7 +5,7 @@
 
 class SoftwareAlgorithmMethodRequest : public AlgorithmMethodRequest {
 public:
-    using AlgorithmMethodRequest::AlgorithmMethodRequest;
+    SoftwareAlgorithmMethodRequest(std::string data, int requestId);
 
     void execute() override;
 };

@@ -7,8 +7,8 @@ The architecture, class, and behaviour diagrams are in
 
 ARM headers declare the classes; matching `.cpp` files contain their implementations.
 Start at `receiveRequest()` in [CommunicationHandler.cpp](src/arm/communication/CommunicationHandler.cpp)
-to follow the pipeline. The handler creates a request task that enters the
-decoder pipe, and result/error tasks call it to send responses.
+to follow the pipeline. The handler assigns a request ID and forwards the
+request into the decoder pipe; result/error paths call it to send responses.
 
 The ARM source is grouped by responsibility, with headers beside their implementations:
 - `src/arm/communication`: request/response handling and error reporting.
@@ -25,15 +25,17 @@ builds, set `ERTS_FREERTOS_INCLUDE_DIRS` and `ERTS_FREERTOS_LIBRARIES` to the
 FreeRTOS/BSP paths and link inputs supplied by that BSP. Initial configuration
 also downloads cppcodec.
 
-The demo creates a producer task and starts the FreeRTOS scheduler. Each
-`receiveRequest()` starts a pipeline task; the result filter starts a separate
-task to validate and send the response. The algorithm active object retains the
-only work queue and serializes hardware/software execution. Pipeline tasks may
-complete in a different order than their requests arrived. The scheduler is
-expected to run on the Cortex-A9 target; the host CMake compiler cannot validate
-the BSP integration. `sendResponse()` currently writes to standard output;
-replace that transport operation with UART transmission when the hardware
-communication path is connected.
+The demo submits sample requests and starts the FreeRTOS scheduler. Each
+`receiveRequest()` assigns an ID and forwards the request into the decoder
+pipe. `AlgorithmPipe` enqueues hardware and software requests without waiting
+for their results; the active object serializes them on its single worker.
+Each request sends its result, ID, execution type, and execution time through
+`ResultPipe`; the result filter validates and formats the response separately.
+Result responses may complete in a different order than requests arrived. The
+scheduler is expected to run on the Cortex-A9 target; the host CMake compiler
+cannot validate the BSP integration. `sendResponse()` currently writes to
+standard output; replace that transport operation with UART transmission when
+the hardware communication path is connected.
 
 The CMake test executables also require a running FreeRTOS scheduler and BSP.
 They are not runnable as ordinary desktop CTest programs.
@@ -46,16 +48,19 @@ cmake -S exam-project -B exam-project/build \
 cmake --build exam-project/build
 ```
 
-The demo processes the sample message in `main.cpp` and prints its unique most
-frequent word, or an error if words tie. Stop it with Ctrl+C.
+The demo processes the sample messages in `main.cpp` and prints separate
+hardware and software results for each request, or an error if words tie. Stop
+it with Ctrl+C.
 
 ## Request validation
 
 The decoder pipe forwards to its filter, which decodes Base64 and validates the
-text before calling `AlgorithmPipe`. The algorithm pipe passes completed
-results to `ResultPipe`, which forwards them to `ResultFilter`. Decoder
-validation, invalid algorithm
-results, and algorithm execution failures are reported through `ErrorHandler`;
+text before calling `AlgorithmPipe` with the request ID. The algorithm pipe
+enqueues a hardware and a software request and returns without waiting. Each
+active-object request forwards its result, execution time, request ID, and
+execution type to `ResultPipe`, which invokes `ResultFilter`. Decoder
+validation, invalid algorithm results, and algorithm execution failures are
+reported through `ErrorHandler`;
 `CommunicationHandler::receiveRequest()` reports task-creation and unexpected
 pipeline failures. Successful results and reported errors go through
 `CommunicationHandler::sendResponse()`. Integration tests wait for asynchronous
@@ -63,23 +68,27 @@ responses and exercise direct error reporting.
 
 ## Algorithm execution
 
-`AlgorithmPipe` submits both hardware and software requests to a 10-entry
-FreeRTOS queue. A FreeRTOS scheduler task executes them in FIFO order and
-publishes each result and its execution time, or an error, through a binary
-semaphore-backed `AlgorithmResult`. Execution times are reported in
-milliseconds using the Xilinx high-resolution timer. The hardware interval
+`AlgorithmPipe` submits a hardware and software request, both carrying the
+request ID and execution type, to a 10-entry FreeRTOS queue. The scheduler
+worker executes them in FIFO order. Each request forwards its result and
+execution time to `ResultPipe`; `AlgorithmPipe` does not wait for completion.
+Execution times are reported in milliseconds using the Xilinx high-resolution
+timer. The hardware interval
 covers accelerator start through observed completion, without a tick-sized
 polling delay; this is observed completion latency, not an internal accelerator
 cycle count. The software interval covers the word-counting algorithm.
 Queue-full sends block rather than dropping requests. Scheduler destruction
 closes the queue, drains pending requests, and waits for the worker task to exit.
-Request failures propagate as error strings and are rethrown as
-`std::runtime_error` by `AlgorithmResult::get()`.
+Request failures are reported through `ErrorHandler` with the corresponding
+request ID and execution type.
 
 The software algorithm counts words without regard to ASCII letter case and
-returns every word tied for the highest frequency. `ResultFilter` forwards a
-summary containing the hardware and software winner and execution time when
-both algorithms have exactly one nonempty winner; otherwise it reports a
+returns every word tied for the highest frequency. `ResultFilter` sends one
+response per completed execution, for example:
+
+`Result for id "z" of the hardware execution was done in "x" time with resulting secret code: "y"`
+
+If an execution does not have exactly one nonempty winner, it reports the
 validation error through `ErrorHandler`. `ResultPipe` owns and invokes the
 result filter.
 

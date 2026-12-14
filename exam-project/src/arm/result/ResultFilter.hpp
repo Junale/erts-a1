@@ -4,15 +4,13 @@
 #include <list>
 #include <string>
 
-class ResultFilter {
+class ResultFilter
+{
 public:
-    void handle(const std::list<std::string>& hardwareData,
-                double hardwareExecutionTime,
-                const std::list<std::string>& softwareData,
-                double softwareExecutionTime);
-
-private:
-    static void taskEntry(void* context);
+    void handle(const std::list<std::string> &data,
+                double executionTime,
+                int requestId,
+                std::string executionType);
 };
 
 #endif

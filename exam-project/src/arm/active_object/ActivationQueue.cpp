@@ -1,23 +1,30 @@
 #include "./ActivationQueue.hpp"
 
-#include <new>
-#include <stdexcept>
+#include "../communication/ErrorHandler.hpp"
+
 #include <utility>
 
 namespace {
 const UBaseType_t activationQueueLength = 10;
 
-void takeMutex(SemaphoreHandle_t mutex)
+void reportError(const char *error)
 {
-    if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE) {
-        throw std::runtime_error("Unable to lock activation queue");
+    ErrorHandler::instance().report(error);
+}
+
+bool takeMutex(SemaphoreHandle_t mutex)
+{
+    if (mutex == nullptr || xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE) {
+        reportError("Unable to lock activation queue");
+        return false;
     }
+    return true;
 }
 
 void giveMutex(SemaphoreHandle_t mutex)
 {
-    if (xSemaphoreGive(mutex) != pdTRUE) {
-        throw std::runtime_error("Unable to unlock activation queue");
+    if (mutex == nullptr || xSemaphoreGive(mutex) != pdTRUE) {
+        reportError("Unable to unlock activation queue");
     }
 }
 }
@@ -33,48 +40,72 @@ ActivationQueue::ActivationQueue()
         if (mutex_ != nullptr) {
             vSemaphoreDelete(mutex_);
         }
-        throw std::bad_alloc();
+        requests_ = nullptr;
+        mutex_ = nullptr;
+        reportError("Unable to create activation queue resources");
     }
 }
 
 ActivationQueue::~ActivationQueue()
 {
+    if (requests_ == nullptr) {
+        if (mutex_ != nullptr) {
+            vSemaphoreDelete(mutex_);
+        }
+        return;
+    }
+
     AlgorithmMethodRequest* request = nullptr;
     while (xQueueReceive(requests_, &request, 0) == pdPASS) {
         delete request;
     }
     vQueueDelete(requests_);
-    vSemaphoreDelete(mutex_);
+    if (mutex_ != nullptr) {
+        vSemaphoreDelete(mutex_);
+    }
 }
 
 void ActivationQueue::enqueue(std::unique_ptr<AlgorithmMethodRequest> request)
 {
     if (!request) {
-        throw std::invalid_argument("Cannot enqueue an empty algorithm request");
+        reportError("Cannot enqueue an empty algorithm request");
+        return;
     }
-    takeMutex(mutex_);
+    if (requests_ == nullptr || mutex_ == nullptr) {
+        reportError("Cannot enqueue request: activation queue is unavailable");
+        return;
+    }
+    if (!takeMutex(mutex_)) {
+        return;
+    }
+
     if (closed_) {
         giveMutex(mutex_);
-        throw std::logic_error("Activation queue is closed");
+        reportError("Cannot enqueue request: activation queue is closed");
+        return;
     }
 
     AlgorithmMethodRequest* rawRequest = request.get();
     const BaseType_t status = xQueueSend(requests_, &rawRequest, portMAX_DELAY);
-    const BaseType_t unlockStatus = xSemaphoreGive(mutex_);
+    giveMutex(mutex_);
     if (status != pdPASS) {
-        throw std::runtime_error("Unable to enqueue algorithm request");
+        reportError("Unable to enqueue algorithm request");
+        return;
     }
     request.release();
-    if (unlockStatus != pdTRUE) {
-        throw std::runtime_error("Unable to unlock activation queue");
-    }
 }
 
 std::unique_ptr<AlgorithmMethodRequest> ActivationQueue::dequeue()
 {
+    if (requests_ == nullptr) {
+        reportError("Unable to dequeue from unavailable activation queue");
+        return nullptr;
+    }
+
     AlgorithmMethodRequest* request = nullptr;
     if (xQueueReceive(requests_, &request, portMAX_DELAY) != pdPASS) {
-        throw std::runtime_error("Unable to dequeue algorithm request");
+        reportError("Unable to dequeue algorithm request");
+        return nullptr;
     }
     if (request == nullptr) {
         return nullptr; // A closed, drained queue signals the worker to stop.
@@ -84,24 +115,36 @@ std::unique_ptr<AlgorithmMethodRequest> ActivationQueue::dequeue()
 
 bool ActivationQueue::isEmpty() const
 {
+    if (requests_ == nullptr) {
+        reportError("Unable to inspect unavailable activation queue");
+        return true;
+    }
     return uxQueueMessagesWaiting(requests_) == 0;
 }
 
-void ActivationQueue::close()
+bool ActivationQueue::close()
 {
-    takeMutex(mutex_);
-    if (closed_) {
-        giveMutex(mutex_);
-        return;
+    if (requests_ == nullptr || mutex_ == nullptr) {
+        reportError("Unable to close unavailable activation queue");
+        return false;
     }
+    if (!takeMutex(mutex_)) {
+        return false;
+    }
+
+    if (stopSignalSent_) {
+        giveMutex(mutex_);
+        return true;
+    }
+
     closed_ = true;
     AlgorithmMethodRequest* stopSignal = nullptr;
     const BaseType_t status = xQueueSend(requests_, &stopSignal, portMAX_DELAY);
-    const BaseType_t unlockStatus = xSemaphoreGive(mutex_);
+    giveMutex(mutex_);
     if (status != pdPASS) {
-        throw std::runtime_error("Unable to stop activation queue");
+        reportError("Unable to stop activation queue");
+        return false;
     }
-    if (unlockStatus != pdTRUE) {
-        throw std::runtime_error("Unable to unlock activation queue");
-    }
+    stopSignalSent_ = true;
+    return true;
 }

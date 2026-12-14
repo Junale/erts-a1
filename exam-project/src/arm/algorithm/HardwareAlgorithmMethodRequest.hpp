@@ -6,7 +6,7 @@
 class HardwareAlgorithmMethodRequest : public AlgorithmMethodRequest
 {
 public:
-    using AlgorithmMethodRequest::AlgorithmMethodRequest;
+    HardwareAlgorithmMethodRequest(std::string data, int requestId);
 
     void execute() override;
 };

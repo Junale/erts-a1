@@ -9,19 +9,19 @@
 
 #include <memory>
 
-class Scheduler {
+class Scheduler
+{
 public:
-    explicit Scheduler(ActivationQueue& activationQueue);
-    ~Scheduler() noexcept(false);
+    explicit Scheduler(ActivationQueue &activationQueue);
+    ~Scheduler();
 
     void enqueue(std::unique_ptr<AlgorithmMethodRequest> request);
-    void shutdown();
     void dispatch();
 
 private:
-    static void workerEntry(void* context);
+    static void workerEntry(void *context);
 
-    ActivationQueue& activationQueue_;
+    ActivationQueue &activationQueue_;
     TaskHandle_t worker_;
     SemaphoreHandle_t completed_;
     bool stopped_ = false;

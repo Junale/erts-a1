@@ -144,12 +144,13 @@ flowchart LR
 
     PC ---|Serial USB| ZYBO
 ```
+
 ```mermaid
 ---
     title: Error Handling Class Diagram
     config:
         class:
-            hideEmptyMembersBox: true  
+            hideEmptyMembersBox: true
 ---
 classDiagram
     direction BT
@@ -166,25 +167,30 @@ classDiagram
     class Base64DecoderFilter{
         - base64Decode(data: string, decodedData: string): bool
         - validate(decodedData: string): bool
-        + handle(data: string): void
+        + handle(data: string, requestId: int): void
     }
     class ResultFilter{
-        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
     }
     class ResultPipe
 
-    class AlgorithmPipe
-    CommunicationHandler ..> Base64DecoderPipe : starts request task
+    class AlgorithmMethodRequest{
+        # requestId: int
+        # executionType: string
+        # getResultPipe(): ResultPipe
+    }
+    CommunicationHandler ..> Base64DecoderPipe : forwards request with ID
     Base64DecoderPipe --> Base64DecoderFilter
     ResultPipe --> ResultFilter : forwards algorithm results
-    AlgorithmPipe --> ResultPipe : sends completed results
+    AlgorithmMethodRequest --> ResultPipe : sends completed results
     CommunicationHandler --> ErrorHandler : reports pipeline exceptions
     Base64DecoderFilter --> ErrorHandler : reports decode/pipeline errors
     ResultFilter --> ErrorHandler : reports invalid results
     ErrorHandler --> CommunicationHandler : sends error response
-    ResultFilter ..> CommunicationHandler : result task sends response
+    ResultFilter ..> CommunicationHandler : sends response
 
 ```
+
 ```mermaid
 ---
     title: Asynchronous Design Class Diagram
@@ -201,46 +207,52 @@ classDiagram
     class Base64DecoderPipe{
         <<singleton>>
         - filters: Base64DecoderFilter[]
-        + handle(data: string): void
+        + handle(data: string, requestId: int): void
         - getFilter(): Base64DecoderFilter
     }
     class Base64DecoderFilter{
         - base64Decode(data: string, decodedData: string): bool
         - validate(decodedData: string): bool
-        + handle(data: string): void
+        + handle(data: string, requestId: int): void
     }
 
     class AlgorithmPipe{
         <<singleton>>
         - activationQueue: ActivationQueue
-        + handle(data: string): void
-        + executeHardware(data: string): AlgorithmResult
-        + executeSoftware(data: string): AlgorithmResult
+        + handle(data: string, requestId: int): void
+        + executeHardware(data: string, requestId: int): void
+        + executeSoftware(data: string, requestId: int): void
     }
 
     class ResultPipe{
         <<singleton>>
         - filters: ResultFilter[]
-        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
         - getFilter(): ResultFilter
     }
 
     class ResultFilter{
-        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
     }
 
     class Scheduler{
         + enqueue(request: AlgorithmMethodRequest): void
         + dispatch(): void
     }
+    class AlgorithmMethodRequest{
+        # requestId: int
+        # executionType: string
+        # getResultPipe(): ResultPipe
+        + execute(): void
+    }
 
-    CommunicationHandler ..> Base64DecoderPipe : starts a pipeline task
+    CommunicationHandler --> Base64DecoderPipe : forwards request with ID
     Base64DecoderPipe "1" --> "*" Base64DecoderFilter
     Base64DecoderFilter "*" --> "1" AlgorithmPipe
-    AlgorithmPipe --> ResultPipe : passes completed results
+    AlgorithmPipe --> Scheduler : enqueues work and returns
+    AlgorithmMethodRequest --> ResultPipe : submits completed result
     ResultPipe "1" --> "*" ResultFilter
-    AlgorithmPipe --> Scheduler : enqueues work and waits for results
-    ResultFilter ..> CommunicationHandler : result task sends response
+    ResultFilter ..> CommunicationHandler : sends response
 
 ```
 
@@ -250,52 +262,53 @@ classDiagram
 ---
 sequenceDiagram
     participant Main
-    participant ProducerTask
     participant CommunicationHandler
-    participant Transport
-    participant PipelineTask
     participant Base64DecoderPipe
     participant Base64DecoderFilter
     participant AlgorithmPipe
     participant Scheduler
+    participant AlgorithmMethodRequest
     participant ResultPipe
     participant ResultFilter
-    participant ResultTask
     participant ErrorHandler
 
-    Main->>Main: create producer task and start FreeRTOS scheduler
-    ProducerTask->>CommunicationHandler: receiveRequest(data)
-    CommunicationHandler->>PipelineTask: create task with request
-    CommunicationHandler-->>ProducerTask: return immediately
-    PipelineTask->>Base64DecoderPipe: handle(data)
-    Base64DecoderPipe->>Base64DecoderFilter: handle(data)
+    Main->>Main: start FreeRTOS scheduler
+    Main->>CommunicationHandler: receiveRequest(data)
+    CommunicationHandler->>CommunicationHandler: assign request ID
+    CommunicationHandler->>Base64DecoderPipe: handle(data, requestId)
+    Base64DecoderPipe->>Base64DecoderFilter: handle(data, requestId)
     alt Invalid encoded or decoded message
         Base64DecoderFilter->>ErrorHandler: report(error)
         ErrorHandler->>CommunicationHandler: sendResponse(error)
     else Valid message
-        Base64DecoderFilter->>AlgorithmPipe: handle(decoded)
-        AlgorithmPipe->>Scheduler: enqueue hardware and software requests
-        Note over Scheduler: Active object executes queued work serially
-        Scheduler-->>AlgorithmPipe: publish results
-        Note over AlgorithmPipe: Waits for both results before continuing
-        AlgorithmPipe->>ResultPipe: handle(results)
-        ResultPipe->>ResultFilter: handle(results)
-        ResultFilter->>ResultTask: create task with copied results
-        alt Exactly one nonempty winner
-            ResultTask->>CommunicationHandler: sendResponse(result)
-        else Invalid result
-            ResultTask->>ErrorHandler: report(error)
-            ErrorHandler->>CommunicationHandler: sendResponse(error)
+        Base64DecoderFilter->>AlgorithmPipe: handle(decoded, requestId)
+        AlgorithmPipe->>Scheduler: enqueue hardware request(id)
+        AlgorithmPipe->>Scheduler: enqueue software request(id)
+        Note over Scheduler: One worker executes queued requests serially
+        loop Once per hardware/software request
+            Scheduler->>AlgorithmMethodRequest: execute()
+            alt Execution failed
+                AlgorithmMethodRequest->>ErrorHandler: report(id, execution type, error)
+                ErrorHandler->>CommunicationHandler: sendResponse(error)
+            else Execution succeeded
+                AlgorithmMethodRequest->>ResultPipe: handle(result, time, id, type)
+                ResultPipe->>ResultFilter: handle(result, time, id, type)
+                alt Exactly one nonempty winner
+                    ResultFilter->>CommunicationHandler: sendResponse(result)
+                else Invalid result
+                    ResultFilter->>ErrorHandler: report(id, execution type, error)
+                    ErrorHandler->>CommunicationHandler: sendResponse(error)
+                end
+            end
         end
     end
-    CommunicationHandler->>Transport: write response
-    Note over ResultTask,Transport: Responses may complete out of request order
+    Note over ResultFilter,CommunicationHandler: Responses may complete out of request order
 
 ```
 
 ```mermaid
 ---
-    title: Synchronous Design Class Diagram
+    title: Active Object Class Diagram
     config:
         class:
             hideEmptyMembersBox: true
@@ -305,22 +318,21 @@ classDiagram
     direction TB
     class AlgorithmPipe{
         <<singleton>>
-        - resultPipe: ResultPipe
         - activationQueue: ActivationQueue
-        + handle(data: string): void
-        + executeHardware(data: string): AlgorithmResult
-        + executeSoftware(data: string): AlgorithmResult
+        + handle(data: string, requestId: int): void
+        + executeHardware(data: string, requestId: int): void
+        + executeSoftware(data: string, requestId: int): void
     }
 
     class ResultPipe{
         <<singleton>>
         - filters: ResultFilter[]
-        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
         - getFilter(): ResultFilter
     }
 
     class ResultFilter{
-        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
     }
 
     class Scheduler {
@@ -338,22 +350,17 @@ classDiagram
         + enqueue(request: AlgorithmMethodRequest): void
         + dequeue(): AlgorithmMethodRequest
         + isEmpty(): bool
-        + close(): void
+        + close(): bool
     }
 
 
     class AlgorithmMethodRequest {
         - string: data
-        - result: AlgorithmResult State
+        - requestId: int
+        - executionType: string
+        - executionTime: double
         + execute(): void
-        + setException(error): void
-    }
-
-    class AlgorithmResult {
-        - ready: Binary Semaphore
-        - value: List~string~
-        - error: string
-        + get(): List~string~
+        + getResultPipe(): ResultPipe
     }
 
     class SoftwareAlgorithmMethodRequest {
@@ -363,13 +370,13 @@ classDiagram
     class HardwareAlgorithmMethodRequest {
         +execute(): void
     }
- 
+
     AlgorithmMethodRequest <|-- SoftwareAlgorithmMethodRequest
     AlgorithmMethodRequest <|-- HardwareAlgorithmMethodRequest
 
     AlgorithmPipe --> AlgorithmMethodRequest : creates requests
-    AlgorithmPipe --> Scheduler : submits requests
-    AlgorithmPipe --> ResultPipe : passes completed results
+    AlgorithmPipe --> Scheduler : returns without awaiting results
+    AlgorithmMethodRequest --> ResultPipe : sends each completion
     ResultPipe --> ResultFilter : invokes
     Scheduler --> ActivationQueue : enqueues requests
 
@@ -382,23 +389,20 @@ classDiagram
 ```mermaid
 sequenceDiagram
     participant AlgorithmPipe
-    participant AlgorithmResult
     participant ActivationQueue
     participant Scheduler
     participant AlgorithmMethodRequest
+    participant ResultPipe
+    participant ResultFilter
+    participant CommunicationHandler
 
-    AlgorithmPipe->>AlgorithmResult: construct()
-    AlgorithmPipe->>+AlgorithmMethodRequest: construct(data, result)
-    AlgorithmMethodRequest-->>-AlgorithmPipe: request
-    AlgorithmPipe->>Scheduler: enqueue(request)
-    Scheduler->>ActivationQueue: enqueue(request)
-    Note over Scheduler: dispatch() runs in a FreeRTOS task
-    AlgorithmPipe->>+AlgorithmResult: get()
-    Scheduler->>+ActivationQueue: dequeue()
-    ActivationQueue-->>-Scheduler: request
-    Scheduler->>+AlgorithmMethodRequest: execute()
-    AlgorithmMethodRequest->>AlgorithmResult: publish value or error
-    Note over Scheduler,AlgorithmResult: Binary semaphore releases the waiting caller
-    AlgorithmMethodRequest-->>-Scheduler: 
-    AlgorithmResult-->>-AlgorithmPipe: List<string> or error
+    AlgorithmPipe->>Scheduler: enqueue hardware and software requests with ID
+    AlgorithmPipe-->>AlgorithmPipe: return without waiting
+    Note over Scheduler: Worker task drains the activation queue serially
+    Scheduler->>ActivationQueue: dequeue next request
+    ActivationQueue-->>Scheduler: request
+    Scheduler->>AlgorithmMethodRequest: execute()
+    AlgorithmMethodRequest->>ResultPipe: handle(result, time, request ID, type)
+    ResultPipe->>ResultFilter: handle(result, time, request ID, type)
+    ResultFilter->>CommunicationHandler: send formatted response
 ```

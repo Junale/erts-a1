@@ -3,58 +3,47 @@
 #include "../communication/ErrorHandler.hpp"
 
 #include <cppcodec/base64_rfc4648.hpp>
-#include <cppcodec/parse_error.hpp>
 
 #include <cstring>
-#include <exception>
+#include <string>
 
-void Base64DecoderFilter::handle(const std::string &data)
+void Base64DecoderFilter::handle(const std::string &data, int requestId)
 {
-    try
+    std::string decoded;
+    if (!base64Decode(data, decoded, requestId))
     {
-        std::string decoded;
-        if (!base64Decode(data, decoded))
-        {
-            return;
-        }
-        if (!validate(decoded))
-        {
-            ErrorHandler::instance().report("Invalid decoded message");
-            return;
-        }
-        AlgorithmPipe::instance().handle(decoded);
+        return;
     }
-    catch (const std::exception &error)
+    if (!validate(decoded))
     {
-        ErrorHandler::instance().report(error.what());
+        ErrorHandler::instance().report(
+            "Request id \"" + std::to_string(requestId) +
+            "\": Invalid decoded message");
+        return;
     }
-    catch (...)
-    {
-        ErrorHandler::instance().report("Unknown decoder processing failure");
-    }
+    AlgorithmPipe::instance().handle(decoded, requestId);
 }
 
-bool Base64DecoderFilter::base64Decode(const std::string &data, std::string &decoded)
+bool Base64DecoderFilter::base64Decode(const std::string &data,
+                                       std::string &decoded,
+                                       int requestId)
 {
     if (data.size() > maxEncodedLength_)
     {
-        ErrorHandler::instance().report("Base64 message exceeds " + std::to_string(maxEncodedLength_) + " characters");
+        ErrorHandler::instance().report(
+            "Request id \"" + std::to_string(requestId) +
+            "\": Base64 message exceeds " +
+            std::to_string(maxEncodedLength_) + " characters");
         return false;
     }
     using Base64 = cppcodec::base64_rfc4648;
-    try
-    {
-        decoded = Base64::decode<std::string>(data);
-    }
-    catch (const cppcodec::parse_error &)
-    {
-        ErrorHandler::instance().report("Invalid Base64 message");
-        return false;
-    }
+    decoded = Base64::decode<std::string>(data);
     // Re-encoding also rejects noncanonical padding bits.
     if (Base64::encode(decoded) != data)
     {
-        ErrorHandler::instance().report("Invalid Base64 message");
+        ErrorHandler::instance().report(
+            "Request id \"" + std::to_string(requestId) +
+            "\": Invalid Base64 message");
         return false;
     }
     return true;

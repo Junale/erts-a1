@@ -3,13 +3,15 @@
 
 #include <string>
 
-class Base64DecoderFilter {
+class Base64DecoderFilter
+{
 public:
-    void handle(const std::string& data);
+    void handle(const std::string &data, int requestId);
 
 private:
-    bool base64Decode(const std::string& data, std::string& decoded);
-    bool validate(const std::string& decodedData);
+    bool base64Decode(const std::string &data, std::string &decoded,
+                      int requestId);
+    bool validate(const std::string &decodedData);
 
     static constexpr std::size_t maxTextLength_ = 256;
     static constexpr std::size_t maxWordLength_ = 16;

@@ -3,22 +3,22 @@
 
 #include "../active_object/ActivationQueue.hpp"
 #include "../active_object/Scheduler.hpp"
-#include "../result/ResultPipe.hpp"
 
 #include <string>
 
-class AlgorithmPipe {
+class AlgorithmPipe
+{
 public:
-    static AlgorithmPipe& instance();
+    static AlgorithmPipe &instance();
 
-    AlgorithmPipe(const AlgorithmPipe&) = delete;
-    AlgorithmPipe& operator=(const AlgorithmPipe&) = delete;
+    AlgorithmPipe(const AlgorithmPipe &) = delete;
+    AlgorithmPipe &operator=(const AlgorithmPipe &) = delete;
 
-    void handle(const std::string& data);
+    void handle(const std::string &data, int requestId);
 
-    AlgorithmResult executeHardware(const std::string& data);
-    AlgorithmResult executeSoftware(const std::string& data);
-    Scheduler& scheduler() noexcept;
+    void executeHardware(const std::string &data, int requestId);
+    void executeSoftware(const std::string &data, int requestId);
+    Scheduler &scheduler() noexcept;
 
 private:
     AlgorithmPipe();
