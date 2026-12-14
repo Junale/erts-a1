@@ -138,17 +138,8 @@ classDiagram
     direction BT
     class CommunicationHandler {
         <<singleton>>
-        - requestQueue: FreeRTOS Queue
-        - responseQueue: Queue~String~
-        - requestTask: TaskHandle
-        - responseTask: TaskHandle
-        + run(): void
-        + shutdown(): void
-        + handleRequests(): void
-        + handleRequest(data: string): void
-        + handleResponses(): void
+        + receiveRequest(data: string): void
         + sendResponse(data: string): void
-        + takeResponse(): string
     }
     class ErrorHandler {
         <<singleton>>
@@ -164,10 +155,10 @@ classDiagram
         + handle(data: list~string~): void
     }
 
-    ErrorHandler --> CommunicationHandler
-    CommunicationHandler --> ErrorHandler : reports request exceptions
-    Base64DecoderFilter ..> CommunicationHandler : validation exception through pipeline
-    ResultFilter ..> CommunicationHandler : validation exception through pipeline
+    CommunicationHandler --> Base64DecoderPipe : forwards request
+    CommunicationHandler --> ErrorHandler : reports pipeline exceptions
+    ErrorHandler --> CommunicationHandler : sends error response
+    ResultFilter --> CommunicationHandler : sends result
 
 ```
 ```mermaid
@@ -180,17 +171,8 @@ classDiagram
 classDiagram
     class CommunicationHandler{
         <<singleton>>
-        - requestQueue: FreeRTOS Queue
-        - responseQueue: Queue~String~
-        - requestTask: TaskHandle
-        - responseTask: TaskHandle
-        + run()
-        + shutdown()
-        + handleRequests()
-        + handleRequest(data: string): void
-        + handleResponses()
+        + receiveRequest(data: string): void
         + sendResponse(data: string): void
-        + takeResponse(): string
     }
     class Base64DecoderPipe{
         <<singleton>>
@@ -219,10 +201,16 @@ classDiagram
         + handle(data: list~string~): void
     }
 
+    class Scheduler{
+        + enqueue(request: AlgorithmMethodRequest): void
+        + dispatch(): void
+    }
+
     CommunicationHandler --> Base64DecoderPipe
     Base64DecoderPipe "1" --> "*" Base64DecoderFilter
     Base64DecoderFilter "*" --> "1" AlgorithmPipe
     AlgorithmPipe "1" --> "*" ResultFilter
+    AlgorithmPipe --> Scheduler : enqueues work and waits for results
     ResultFilter --> CommunicationHandler
 
 ```
@@ -233,46 +221,41 @@ classDiagram
 ---
 sequenceDiagram
     participant Main
+    participant RequestTask
     participant CommunicationHandler
+    participant Transport
     participant Base64DecoderPipe
     participant Base64DecoderFilter
     participant AlgorithmPipe
+    participant Scheduler
     participant ResultFilter
     participant ErrorHandler
 
-    Main->>CommunicationHandler: run()
-    Note over CommunicationHandler: Creates request/response tasks and starts FreeRTOS
-
-    par Request worker
-        loop
-            CommunicationHandler->>Base64DecoderPipe: handle(data)
-            Base64DecoderPipe->>Base64DecoderFilter: handle(data)
-            alt Invalid encoded or decoded message
-                Base64DecoderFilter-->>Base64DecoderPipe: throw validation error
-                Base64DecoderPipe-->>CommunicationHandler: propagate validation error
-                CommunicationHandler->>ErrorHandler: report(error)
-                ErrorHandler-->>CommunicationHandler: sendResponse(error)
-            else Valid message
-                Base64DecoderFilter->>AlgorithmPipe: handle(data)
-                AlgorithmPipe->>ResultFilter: handle(data)
-                alt Exactly one nonempty winner
-                    ResultFilter-->>CommunicationHandler: sendResponse(word)
-                else Invalid result
-                    ResultFilter-->>AlgorithmPipe: throw validation error
-                    AlgorithmPipe-->>Base64DecoderFilter: propagate validation error
-                    Base64DecoderFilter-->>Base64DecoderPipe: propagate validation error
-                    Base64DecoderPipe-->>CommunicationHandler: propagate validation error
-                    CommunicationHandler->>ErrorHandler: report(error)
-                    ErrorHandler-->>CommunicationHandler: sendResponse(error)
-                end
-            end
-        end
-    and Response worker
-        loop
-            CommunicationHandler->>CommunicationHandler: takeResponse()
-            CommunicationHandler->>CommunicationHandler: output response
+    Main->>Main: create request task and start FreeRTOS scheduler
+    RequestTask->>CommunicationHandler: receiveRequest(data)
+    CommunicationHandler->>Base64DecoderPipe: handle(data)
+    Base64DecoderPipe->>Base64DecoderFilter: handle(data)
+    alt Invalid encoded or decoded message
+        Base64DecoderFilter-->>CommunicationHandler: throw validation error
+        CommunicationHandler->>ErrorHandler: report(error)
+        ErrorHandler->>CommunicationHandler: sendResponse(error)
+    else Valid message
+        Base64DecoderFilter->>AlgorithmPipe: handle(decoded)
+        AlgorithmPipe->>Scheduler: enqueue hardware and software requests
+        Note over Scheduler: Active object executes queued work serially
+        Scheduler-->>AlgorithmPipe: publish results
+        Note over AlgorithmPipe: Waits for both results before continuing
+        AlgorithmPipe->>ResultFilter: handle(results)
+        alt Exactly one nonempty winner
+            ResultFilter->>CommunicationHandler: sendResponse(result)
+        else Invalid result
+            ResultFilter-->>AlgorithmPipe: throw validation error
+            AlgorithmPipe-->>CommunicationHandler: propagate validation error
+            CommunicationHandler->>ErrorHandler: report(error)
+            ErrorHandler->>CommunicationHandler: sendResponse(error)
         end
     end
+    CommunicationHandler->>Transport: write response
 
 ```
 

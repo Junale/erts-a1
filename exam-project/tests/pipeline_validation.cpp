@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -12,6 +13,31 @@ struct TestCase {
     std::string name;
     std::string encoded;
     std::string expectedResponse;
+};
+
+class OutputCapture {
+public:
+    OutputCapture() : previous_(std::cout.rdbuf(output_.rdbuf()))
+    {
+    }
+
+    ~OutputCapture()
+    {
+        std::cout.rdbuf(previous_);
+    }
+
+    std::string response() const
+    {
+        std::string value = output_.str();
+        if (!value.empty() && value.back() == '\n') {
+            value.pop_back();
+        }
+        return value;
+    }
+
+private:
+    std::ostringstream output_;
+    std::streambuf* previous_;
 };
 
 bool hasTimedResponse(const std::string& response, const std::string& result)
@@ -91,8 +117,12 @@ int main()
     bool allPassed = true;
     for (const TestCase& test : cases) {
         auto& communication = CommunicationHandler::instance();
-        communication.handleRequest(test.encoded);
-        const std::string response = communication.takeResponse();
+        std::string response;
+        {
+            OutputCapture output;
+            communication.receiveRequest(test.encoded);
+            response = output.response();
+        }
         const bool passed = test.expectedResponse.compare(0, 6, "ERROR:") == 0
                                 ? response == test.expectedResponse
                                 : hasTimedResponse(response, test.expectedResponse);
