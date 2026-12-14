@@ -22,12 +22,13 @@ add_library(secret_message STATIC
     src/arm/active_object/Scheduler.cpp
     src/arm/algorithm/AlgorithmPipe.cpp
     src/arm/algorithm/HardwareAlgorithmMethodRequest.cpp
-    src/arm/algorithm/ResultFilter.cpp
     src/arm/algorithm/SoftwareAlgorithmMethodRequest.cpp
     src/arm/communication/CommunicationHandler.cpp
     src/arm/communication/ErrorHandler.cpp
     src/arm/decoder/Base64DecoderFilter.cpp
     src/arm/decoder/Base64DecoderPipe.cpp
+    src/arm/result/ResultFilter.cpp
+    src/arm/result/ResultPipe.cpp
 )
 target_include_directories(secret_message SYSTEM PUBLIC "${cppcodec_SOURCE_DIR}")
 if(ERTS_FREERTOS_INCLUDE_DIRS)

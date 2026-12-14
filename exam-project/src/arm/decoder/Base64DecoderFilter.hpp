@@ -8,7 +8,7 @@ public:
     void handle(const std::string& data);
 
 private:
-    std::string base64Decode(const std::string& data);
+    bool base64Decode(const std::string& data, std::string& decoded);
     bool validate(const std::string& decodedData);
 
     static constexpr std::size_t maxTextLength_ = 256;

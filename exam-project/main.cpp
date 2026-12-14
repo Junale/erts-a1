@@ -9,21 +9,30 @@
 
 namespace
 {
-    void processRequest(void *)
+    void submitSampleRequests(void*)
     {
-        const std::string message = "hello world hello";
-        CommunicationHandler::instance().receiveRequest(
-            cppcodec::base64_rfc4648::encode(message));
+        const std::string messages[] = {
+            "hello world hello",
+            "Ohh this? This is just a little something I whipped up.",
+            "Can you crack my code, or will my code crack you? I'll let you find out!"};
+
+        CommunicationHandler& communication = CommunicationHandler::instance();
+        for (const std::string& message : messages)
+        {
+            communication.receiveRequest(
+                cppcodec::base64_rfc4648::encode(message));
+        }
         vTaskDelete(nullptr);
     }
 }
 
 int main()
 {
-    if (xTaskCreate(processRequest, "request", configMINIMAL_STACK_SIZE * 4,
-                    nullptr, tskIDLE_PRIORITY + 1, nullptr) != pdPASS)
+    if (xTaskCreate(submitSampleRequests, "samples",
+                    configMINIMAL_STACK_SIZE * 4, nullptr,
+                    tskIDLE_PRIORITY + 1, nullptr) != pdPASS)
     {
-        std::cerr << "Unable to create request task" << std::endl;
+        std::cerr << "Unable to create sample request task" << std::endl;
         return 1;
     }
 

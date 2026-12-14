@@ -7,7 +7,7 @@
 #include <utility>
 
 AlgorithmPipe::AlgorithmPipe()
-    : filters_(1), scheduler_(activationQueue_)
+    : scheduler_(activationQueue_)
 {
 }
 
@@ -25,8 +25,8 @@ void AlgorithmPipe::handle(const std::string &data)
     const double hardwareExecutionTime = hardwareResult.getExecutionTime();
     const std::list<std::string> softwareData = softwareResult.get();
     const double softwareExecutionTime = softwareResult.getExecutionTime();
-    getFilter().handle(hardwareData, hardwareExecutionTime,
-                       softwareData, softwareExecutionTime);
+    ResultPipe::instance().handle(hardwareData, hardwareExecutionTime,
+                                  softwareData, softwareExecutionTime);
 }
 
 AlgorithmResult AlgorithmPipe::executeSoftware(const std::string &data)
@@ -50,9 +50,4 @@ AlgorithmResult AlgorithmPipe::executeHardware(const std::string &data)
 Scheduler &AlgorithmPipe::scheduler() noexcept
 {
     return scheduler_;
-}
-
-ResultFilter &AlgorithmPipe::getFilter()
-{
-    return filters_.front();
 }

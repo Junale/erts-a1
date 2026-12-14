@@ -1,11 +1,19 @@
 #include "../src/arm/communication/CommunicationHandler.hpp"
+#include "../src/arm/algorithm/AlgorithmPipe.hpp"
+#include "../src/arm/decoder/Base64DecoderFilter.hpp"
+#include "../src/arm/result/ResultPipe.hpp"
 
+#include <FreeRTOS.h>
 #include <cppcodec/base64_rfc4648.hpp>
+#include <semphr.h>
+#include <task.h>
 
 #include <cmath>
 #include <cstdlib>
+#include <exception>
 #include <iostream>
-#include <sstream>
+#include <new>
+#include <streambuf>
 #include <string>
 #include <vector>
 
@@ -15,29 +23,81 @@ struct TestCase {
     std::string expectedResponse;
 };
 
-class OutputCapture {
+class OutputCapture : public std::streambuf {
 public:
-    OutputCapture() : previous_(std::cout.rdbuf(output_.rdbuf()))
+    OutputCapture()
+        : responseReady_(xSemaphoreCreateBinary()),
+          bufferMutex_(xSemaphoreCreateMutex()), previous_(nullptr)
     {
+        if (responseReady_ == nullptr || bufferMutex_ == nullptr) {
+            if (responseReady_ != nullptr) {
+                vSemaphoreDelete(responseReady_);
+            }
+            if (bufferMutex_ != nullptr) {
+                vSemaphoreDelete(bufferMutex_);
+            }
+            throw std::bad_alloc();
+        }
+        previous_ = std::cout.rdbuf(this);
     }
 
     ~OutputCapture()
     {
         std::cout.rdbuf(previous_);
+        vSemaphoreDelete(responseReady_);
+        vSemaphoreDelete(bufferMutex_);
     }
 
-    std::string response() const
+    bool waitForResponse(std::string& response)
     {
-        std::string value = output_.str();
-        if (!value.empty() && value.back() == '\n') {
-            value.pop_back();
+        if (xSemaphoreTake(responseReady_, pdMS_TO_TICKS(5000)) != pdTRUE ||
+            xSemaphoreTake(bufferMutex_, portMAX_DELAY) != pdTRUE) {
+            return false;
         }
-        return value;
+        response.swap(buffer_);
+        const BaseType_t unlockStatus = xSemaphoreGive(bufferMutex_);
+        if (unlockStatus != pdTRUE) {
+            return false;
+        }
+        if (!response.empty() && response.back() == '\n') {
+            response.pop_back();
+        }
+        return true;
     }
 
 private:
-    std::ostringstream output_;
+    int_type overflow(int_type character) override
+    {
+        if (traits_type::eq_int_type(character, traits_type::eof())) {
+            return traits_type::not_eof(character);
+        }
+        const char value = traits_type::to_char_type(character);
+        return append(&value, 1) ? character : traits_type::eof();
+    }
+
+    std::streamsize xsputn(const char* data, std::streamsize size) override
+    {
+        return append(data, size) ? size : 0;
+    }
+
+    int sync() override
+    {
+        return xSemaphoreGive(responseReady_) == pdTRUE ? 0 : -1;
+    }
+
+    bool append(const char* data, std::streamsize size)
+    {
+        if (xSemaphoreTake(bufferMutex_, portMAX_DELAY) != pdTRUE) {
+            return false;
+        }
+        buffer_.append(data, static_cast<std::size_t>(size));
+        return xSemaphoreGive(bufferMutex_) == pdTRUE;
+    }
+
+    SemaphoreHandle_t responseReady_;
+    SemaphoreHandle_t bufferMutex_;
     std::streambuf* previous_;
+    std::string buffer_;
 };
 
 bool hasTimedResponse(const std::string& response, const std::string& result)
@@ -74,13 +134,56 @@ bool hasTimedResponse(const std::string& response, const std::string& result)
            std::string(end) == " ms";
 }
 
-int main()
+bool reportsDecoderErrorWithoutThrowing(Base64DecoderFilter& decoder,
+                                        OutputCapture& output,
+                                        const std::string& input,
+                                        const std::string& expectedResponse)
+{
+    try {
+        decoder.handle(input);
+    } catch (...) {
+        return false;
+    }
+    std::string response;
+    return output.waitForResponse(response) && response == expectedResponse;
+}
+
+bool reportsInvalidResultWithoutThrowing(OutputCapture& output)
+{
+    ResultPipe& pipe = ResultPipe::instance();
+    try {
+        pipe.handle({}, 0.0, {}, 0.0);
+    } catch (...) {
+        return false;
+    }
+    std::string response;
+    return output.waitForResponse(response) &&
+           response ==
+           "ERROR: Expected exactly one nonempty most frequent word";
+}
+
+bool runValidation()
 {
     using Base64 = cppcodec::base64_rfc4648;
     const std::string malformed = "ERROR: Invalid Base64 message";
     const std::string invalidText = "ERROR: Invalid decoded message";
     const std::string oversized = "ERROR: Base64 message exceeds 344 characters";
     const std::string tied = "ERROR: Expected exactly one nonempty most frequent word";
+
+    OutputCapture output;
+    Base64DecoderFilter decoder;
+    const bool decoderReportsErrors =
+        reportsDecoderErrorWithoutThrowing(decoder, output, "YQ$=", malformed) &&
+        reportsDecoderErrorWithoutThrowing(decoder, output, "YR==", malformed) &&
+        reportsDecoderErrorWithoutThrowing(decoder, output, std::string(345, 'A'), oversized) &&
+        reportsDecoderErrorWithoutThrowing(
+            decoder, output, Base64::encode(std::string(17, 'a')), invalidText);
+    std::cerr << (decoderReportsErrors ? "[PASS] " : "[FAIL] ")
+              << "decoder reports validation errors without throwing\n";
+
+    const bool resultFilterReportsErrors = reportsInvalidResultWithoutThrowing(output);
+    std::cerr << (resultFilterReportsErrors ? "[PASS] " : "[FAIL] ")
+              << "result filter reports invalid results without throwing\n";
 
     const std::string boundaryText = [] {
         std::string text;
@@ -114,20 +217,17 @@ int main()
         {"tied winners are rejected", Base64::encode(std::string("Beta alpha BETA alpha")), tied},
     };
 
-    bool allPassed = true;
+    bool allPassed = decoderReportsErrors && resultFilterReportsErrors;
     for (const TestCase& test : cases) {
         auto& communication = CommunicationHandler::instance();
         std::string response;
-        {
-            OutputCapture output;
-            communication.receiveRequest(test.encoded);
-            response = output.response();
-        }
+        communication.receiveRequest(test.encoded);
+        const bool received = output.waitForResponse(response);
         const bool passed = test.expectedResponse.compare(0, 6, "ERROR:") == 0
-                                ? response == test.expectedResponse
-                                : hasTimedResponse(response, test.expectedResponse);
+                                ? received && response == test.expectedResponse
+                                : received && hasTimedResponse(response, test.expectedResponse);
         if (passed) {
-            std::cout << "[PASS] " << test.name << '\n';
+            std::cerr << "[PASS] " << test.name << '\n';
         } else {
             allPassed = false;
             std::cerr << "[FAIL] " << test.name << ": expected " << test.expectedResponse
@@ -135,5 +235,35 @@ int main()
         }
     }
 
-    return allPassed ? 0 : 1;
+    vTaskDelay(1);
+    return allPassed;
+}
+
+namespace
+{
+    volatile int testExitCode = 1;
+
+    void pipelineValidationTask(void*)
+    {
+        try {
+            testExitCode = runValidation() ? 0 : 1;
+            AlgorithmPipe::instance().scheduler().shutdown();
+        } catch (const std::exception& error) {
+            std::cerr << "[FAIL] pipeline validation: " << error.what() << '\n';
+            testExitCode = 1;
+        }
+        vTaskEndScheduler();
+    }
+}
+
+int main()
+{
+    if (xTaskCreate(pipelineValidationTask, "validation",
+                    configMINIMAL_STACK_SIZE * 4, nullptr,
+                    tskIDLE_PRIORITY + 1, nullptr) != pdPASS) {
+        std::cerr << "Unable to create pipeline validation task\n";
+        return 1;
+    }
+    vTaskStartScheduler();
+    return testExitCode;
 }
