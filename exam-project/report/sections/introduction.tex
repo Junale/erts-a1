@@ -1,15 +1,33 @@
 \chapter{Introduction}
 
 \section{Background}
-\textit{TODO: Introduce the project context and objectives.}
+In a ficticious, but violent conflict between two ficticious but violent
+countries, war has broken out and consume the streets. In the age of
+information, secure communication is alpha omega for winning this war, and the
+good side has devised a secret coding system for sending mesasges to the
+frontlines. This message sends a long sequence of coded words, among which the
+SecretCode is hidden in plain sight as the most frequent word. The reciever of
+the message must then decode the message to find this SecretCode. We are on the
+good side and our communication superior has tasked us with improving the
+security and speed of decoding this message, to enhance communication and make
+sure that information does not fall into the wrong hands. We believe that a
+hardware-accelerated solution will provide improved security, based on the
+assumption that hardware is difficult to decompile and the algorithm therefore
+remains protected.
 
 \section{Project specification}
+The system identifies and returns the most frequent word in a coded
+SecretMessage as the SecretCode. It will do so by recieving a SecretMessage,
+deconding it and returning the most frequent word as the SecretCode. In the
+interest of improving performance, the system will be able to handle two
+identical implementations of the most frequent word algorithm, one running in
+software and one running in hardware. The performance of both implementations
+will be compared to evaluate the performance gains of hardware acceleration in
+this context.
 
-\subsection{Problem domain}
-\textit{TODO: Describe the secret-message domain and SecretCode.}
-
-\subsection{System concept and workflow}
-\textit{TODO: Outline PC, UART, ZYBO, decoding, software, and HLS paths.}
-
-\subsection{Scope and delimitations}
-\textit{TODO: State assumptions and distinguish planned from implemented scope.}
+\section{Scope}
+The project measures performance by comparing the execution times of the
+hardware and software implementations. Greater security on hardware is an
+assumption and design rationale. Decompilation and direct security assessment
+are outside the scope. UART communication with the frontlines is also excluded,
+as the focus is the algorithm and performance rather than message transmission.
