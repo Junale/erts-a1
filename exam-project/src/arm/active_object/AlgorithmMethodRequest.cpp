@@ -5,9 +5,11 @@
 #include <utility>
 
 AlgorithmResult::State::State()
-    : ready(xSemaphoreCreateBinary()), failed(false), references(1)
+    : ready(xSemaphoreCreateBinary()), executionTime(0.0), failed(false),
+      references(1)
 {
-    if (ready == nullptr) {
+    if (ready == nullptr)
+    {
         throw std::bad_alloc();
     }
 }
@@ -30,7 +32,8 @@ void AlgorithmResult::State::release()
     taskENTER_CRITICAL();
     destroy = (--references == 0);
     taskEXIT_CRITICAL();
-    if (destroy) {
+    if (destroy)
+    {
         delete this;
     }
 }
@@ -42,22 +45,25 @@ AlgorithmResult::AlgorithmResult()
 
 AlgorithmResult::~AlgorithmResult()
 {
-    if (state_ != nullptr) {
+    if (state_ != nullptr)
+    {
         state_->release();
     }
 }
 
-AlgorithmResult::AlgorithmResult(AlgorithmResult&& other) noexcept
+AlgorithmResult::AlgorithmResult(AlgorithmResult &&other) noexcept
     : state_(other.state_), consumed_(other.consumed_)
 {
     other.state_ = nullptr;
     other.consumed_ = true;
 }
 
-AlgorithmResult& AlgorithmResult::operator=(AlgorithmResult&& other) noexcept
+AlgorithmResult &AlgorithmResult::operator=(AlgorithmResult &&other) noexcept
 {
-    if (this != &other) {
-        if (state_ != nullptr) {
+    if (this != &other)
+    {
+        if (state_ != nullptr)
+        {
             state_->release();
         }
         state_ = other.state_;
@@ -70,24 +76,41 @@ AlgorithmResult& AlgorithmResult::operator=(AlgorithmResult&& other) noexcept
 
 AlgorithmResult::value_type AlgorithmResult::get()
 {
-    if (state_ == nullptr || consumed_) {
+    if (state_ == nullptr || consumed_)
+    {
         throw std::logic_error("Algorithm result has already been consumed");
     }
-    consumed_ = true;
-    if (xSemaphoreTake(state_->ready, portMAX_DELAY) != pdTRUE) {
+    if (xSemaphoreTake(state_->ready, portMAX_DELAY) != pdTRUE)
+    {
         throw std::runtime_error("Unable to wait for algorithm result");
     }
-    if (state_->failed) {
+    consumed_ = true;
+    if (state_->failed)
+    {
         throw std::runtime_error(state_->error);
     }
     return std::move(state_->value);
 }
 
-AlgorithmMethodRequest::AlgorithmMethodRequest(
-    std::string data, const AlgorithmResult& result)
-    : data_(std::move(data)), result_(result.state_)
+double AlgorithmResult::getExecutionTime() const
 {
-    if (result_ == nullptr) {
+    if (state_ == nullptr || !consumed_)
+    {
+        throw std::logic_error("Algorithm execution time is not available");
+    }
+    if (state_->failed)
+    {
+        throw std::runtime_error(state_->error);
+    }
+    return state_->executionTime;
+}
+
+AlgorithmMethodRequest::AlgorithmMethodRequest(
+    std::string data, const AlgorithmResult &result)
+    : data_(std::move(data)), executionTime_(0.0), result_(result.state_)
+{
+    if (result_ == nullptr)
+    {
         throw std::invalid_argument("Cannot attach an empty algorithm result");
     }
     result_->retain();
@@ -98,11 +121,12 @@ AlgorithmMethodRequest::~AlgorithmMethodRequest()
     result_->release();
 }
 
-void AlgorithmMethodRequest::setException(const std::string& error)
+void AlgorithmMethodRequest::setException(const std::string &error)
 {
     result_->error = error;
     result_->failed = true;
-    if (xSemaphoreGive(result_->ready) != pdTRUE) {
+    if (xSemaphoreGive(result_->ready) != pdTRUE)
+    {
         throw std::runtime_error("Unable to publish algorithm error");
     }
 }
@@ -110,7 +134,14 @@ void AlgorithmMethodRequest::setException(const std::string& error)
 void AlgorithmMethodRequest::setValue(AlgorithmResult::value_type value)
 {
     result_->value = std::move(value);
-    if (xSemaphoreGive(result_->ready) != pdTRUE) {
+    result_->executionTime = executionTime_;
+    if (xSemaphoreGive(result_->ready) != pdTRUE)
+    {
         throw std::runtime_error("Unable to publish algorithm result");
     }
+}
+
+void AlgorithmMethodRequest::setExecutionTime(double executionTime)
+{
+    executionTime_ = executionTime;
 }

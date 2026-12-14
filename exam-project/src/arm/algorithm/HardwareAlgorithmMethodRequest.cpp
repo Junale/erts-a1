@@ -6,6 +6,7 @@
 #include "xil_cache.h"
 #include "xil_types.h"
 #include "xstatus.h"
+#include "xtime_l.h"
 
 #include <cstring>
 #include <stdexcept>
@@ -142,23 +143,32 @@ void HardwareAlgorithmMethodRequest::execute()
             &accelerator,
             (u32)(UINTPTR)&bestCount);
 
-        // Start hardware.
+        // Poll without a tick delay so completion latency is not tick-quantized.
+        XTime start;
+        XTime_GetTime(&start);
         XWord_frequency_simple_Start(&accelerator);
 
         // Wait for completion, with a five-second timeout.
-        TickType_t start = xTaskGetTickCount();
-
+        const XTime timeout = static_cast<XTime>(COUNTS_PER_SECOND) * 5;
         while (!XWord_frequency_simple_IsDone(&accelerator))
         {
-            if ((xTaskGetTickCount() - start) >
-                pdMS_TO_TICKS(5000))
+            XTime now;
+            XTime_GetTime(&now);
+            if (now - start > timeout)
             {
                 throw std::runtime_error(
                     "HLS accelerator timed out");
             }
-
-            vTaskDelay(1);
         }
+        XTime end;
+        XTime_GetTime(&end);
+        const XTime elapsedCounts = end - start;
+        if (elapsedCounts > timeout)
+        {
+            throw std::runtime_error("HLS accelerator timed out");
+        }
+        setExecutionTime(
+            static_cast<double>(elapsedCounts) * 1000.0 / COUNTS_PER_SECOND);
 
         // Discard stale CPU cache lines before reading PL output.
         Xil_DCacheInvalidateRange(

@@ -19,8 +19,14 @@ AlgorithmPipe &AlgorithmPipe::instance()
 
 void AlgorithmPipe::handle(const std::string &data)
 {
-    const std::list<std::string> result = executeSoftware(data).get();
-    getFilter().handle(result);
+    AlgorithmResult hardwareResult = executeHardware(data);
+    AlgorithmResult softwareResult = executeSoftware(data);
+    const std::list<std::string> hardwareData = hardwareResult.get();
+    const double hardwareExecutionTime = hardwareResult.getExecutionTime();
+    const std::list<std::string> softwareData = softwareResult.get();
+    const double softwareExecutionTime = softwareResult.getExecutionTime();
+    getFilter().handle(hardwareData, hardwareExecutionTime,
+                       softwareData, softwareExecutionTime);
 }
 
 AlgorithmResult AlgorithmPipe::executeSoftware(const std::string &data)

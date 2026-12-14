@@ -2,6 +2,8 @@
 
 #include <cppcodec/base64_rfc4648.hpp>
 
+#include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -11,6 +13,40 @@ struct TestCase {
     std::string encoded;
     std::string expectedResponse;
 };
+
+bool hasTimedResponse(const std::string& response, const std::string& result)
+{
+    const std::string prefix =
+        "Hardware result: " + result + "\nHardware execution time: ";
+    const std::string middle =
+        " ms\nSoftware result: " + result + "\nSoftware execution time: ";
+    if (response.compare(0, prefix.size(), prefix) != 0) {
+        return false;
+    }
+
+    const std::size_t middlePosition = response.find(middle, prefix.size());
+    if (middlePosition == std::string::npos) {
+        return false;
+    }
+    const std::string hardwareTime =
+        response.substr(prefix.size(), middlePosition - prefix.size());
+    char* end = nullptr;
+    const double hardwareMilliseconds =
+        std::strtod(hardwareTime.c_str(), &end);
+    if (end == hardwareTime.c_str() || *end != '\0' ||
+        !std::isfinite(hardwareMilliseconds) || hardwareMilliseconds < 0.0) {
+        return false;
+    }
+
+    const std::size_t softwareTimePosition = middlePosition + middle.size();
+    const std::string softwareTime = response.substr(softwareTimePosition);
+    end = nullptr;
+    const double softwareMilliseconds =
+        std::strtod(softwareTime.c_str(), &end);
+    return end != softwareTime.c_str() && std::isfinite(softwareMilliseconds) &&
+           softwareMilliseconds >= 0.0 &&
+           std::string(end) == " ms";
+}
 
 int main()
 {
@@ -57,7 +93,9 @@ int main()
         auto& communication = CommunicationHandler::instance();
         communication.handleRequest(test.encoded);
         const std::string response = communication.takeResponse();
-        const bool passed = response == test.expectedResponse;
+        const bool passed = test.expectedResponse.compare(0, 6, "ERROR:") == 0
+                                ? response == test.expectedResponse
+                                : hasTimedResponse(response, test.expectedResponse);
         if (passed) {
             std::cout << "[PASS] " << test.name << '\n';
         } else {

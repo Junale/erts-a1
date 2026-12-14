@@ -54,9 +54,14 @@ path and read the response queue, without replacing pipeline stages with callbac
 
 ## Algorithm execution
 
-`AlgorithmPipe` submits software requests to a 10-entry FreeRTOS queue. A
-FreeRTOS scheduler task executes them in FIFO order and publishes either a
-result or an error through a binary semaphore-backed `AlgorithmResult`.
+`AlgorithmPipe` submits both hardware and software requests to a 10-entry
+FreeRTOS queue. A FreeRTOS scheduler task executes them in FIFO order and
+publishes each result and its execution time, or an error, through a binary
+semaphore-backed `AlgorithmResult`. Execution times are reported in
+milliseconds using the Xilinx high-resolution timer. The hardware interval
+covers accelerator start through observed completion, without a tick-sized
+polling delay; this is observed completion latency, not an internal accelerator
+cycle count. The software interval covers the word-counting algorithm.
 Queue-full sends block rather than dropping requests. Scheduler destruction
 closes the queue, drains pending requests, and waits for the worker task to exit.
 Request failures propagate as error strings and are rethrown as
@@ -64,22 +69,24 @@ Request failures propagate as error strings and are rethrown as
 
 The software algorithm counts words without regard to ASCII letter case and
 returns every word tied for the highest frequency. `ResultFilter` forwards a
-single nonempty winner to the response queue; otherwise it throws a validation error.
+summary containing the hardware and software winner and execution time when
+both algorithms have exactly one nonempty winner; otherwise it throws a
+validation error.
 
 The original [HLS implementation](src/hls/hls.cpp) is unchanged.
 [hls_simple.cpp](src/hls/hls_simple.cpp) is a separate HLS top function,
 `word_frequency_simple`: it splits text into words and counts each word by
 comparing it with the other words. It returns all tied winners, their number,
 and their frequency. Unlike the original, it does not select just the first tie.
-Winner order is not significant.
+Winner order is not significant. The request pipeline now runs both
+implementations and reports both results and measured execution times.
 
 The new HLS interface accepts already-validated text (0-256 bytes, words up to
 16 bytes). Its output buffer holds 128 null-terminated words of 17 bytes each;
 only the first `winner_count` entries are valid. No words yields zero winners
 and a frequency of zero. It uses fixed buffers and no dynamic allocation.
 The test cases exercise its C++ behaviour; FPGA synthesis and hardware
-integration still need the HLS tools and IP core. `executeHardware()` remains
-explicitly unimplemented.
+integration still require the HLS tools and generated IP core.
 
 ## Run tests
 

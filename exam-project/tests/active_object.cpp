@@ -22,6 +22,7 @@ public:
             throw std::runtime_error("request failed");
         }
         order_.push_back(id_);
+        setExecutionTime(static_cast<double>(id_));
         setValue({std::to_string(id_)});
     }
 
@@ -55,8 +56,10 @@ int main()
         }
         check(order == std::vector<int>{1, 2} && queue.isEmpty() &&
                   results[0].get() == std::list<std::string>{"1"} &&
-                  results[2].get() == std::list<std::string>{"2"},
-              "shutdown drains requests in FIFO order and waits for the task");
+                  results[0].getExecutionTime() == 1.0 &&
+                  results[2].get() == std::list<std::string>{"2"} &&
+                  results[2].getExecutionTime() == 2.0,
+              "shutdown drains requests and publishes values with execution times");
         bool propagated = false;
         try {
             results[1].get();
@@ -118,10 +121,13 @@ int main()
                 hardware.emplace_back(words[j]);
             }
             hardware.sort();
-            check(requestResults[i].get() == cases[i].winners &&
+            const std::list<std::string> software = requestResults[i].get();
+            check(software == cases[i].winners &&
+                      requestResults[i].getExecutionTime() >= 0.0 &&
                       hardware == cases[i].winners &&
                       bestCount == cases[i].count,
-                  "queued software and HLS results, case " + std::to_string(i + 1));
+                  "queued software execution time and HLS results, case " +
+                      std::to_string(i + 1));
         }
     } catch (const std::exception& error) {
         std::cerr << "[FAIL] active object: " << error.what() << '\n';

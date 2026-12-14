@@ -6,7 +6,10 @@
 
 class ResultFilter {
 public:
-    void handle(const std::list<std::string>& data);
+    void handle(const std::list<std::string>& hardwareData,
+                double hardwareExecutionTime,
+                const std::list<std::string>& softwareData,
+                double softwareExecutionTime);
 
 private:
     bool validate(const std::list<std::string>& data);

@@ -1,11 +1,15 @@
 #include "./SoftwareAlgorithmMethodRequest.hpp"
 
+#include "xtime_l.h"
+
 #include <cstring>
 #include <map>
 #include <utility>
 
 void SoftwareAlgorithmMethodRequest::execute()
 {
+    XTime start;
+    XTime_GetTime(&start);
     const char* separators = " \n\t\r,.!?;:()\"'";
     std::map<std::string, int> counts;
     std::string currentWord;
@@ -36,5 +40,10 @@ void SoftwareAlgorithmMethodRequest::execute()
             winners.push_back(entry->first);
         }
     }
+    XTime end;
+    XTime_GetTime(&end);
+    const XTime elapsedCounts = end - start;
+    setExecutionTime(
+        static_cast<double>(elapsedCounts) * 1000.0 / COUNTS_PER_SECOND);
     setValue(std::move(winners));
 }
