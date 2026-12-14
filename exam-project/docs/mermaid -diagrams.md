@@ -27,6 +27,21 @@ class ZYBO
 
 ```mermaid
 ---
+    title: Use Case Diagram
+---
+usecase-beta
+direction LR
+actor SecretAgent("Secret Agent")
+
+systemBoundary System["Secret-code processing system"]
+    ExtractSecretCode("Extract SecretCode")
+end
+
+SecretAgent --> ExtractSecretCode
+```
+
+```mermaid
+---
     title: Architecture Structural Component Diagram
     config:
         class:
