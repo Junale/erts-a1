@@ -1,4 +1,7 @@
 \chapter{Introduction}
+This report documents the development and methodology of the project "The
+Enigma 2.0", focusing on the decoding of secret messages using the
+SecretAlgorithm.
 
 \section{Background}
 In a ficticious, but violent conflict between two ficticious but violent
@@ -18,12 +21,12 @@ remains protected.
 \section{Project specification}
 The system identifies and returns the most frequent word in a coded
 SecretMessage as the SecretCode. It will do so by recieving a SecretMessage,
-deconding it and returning the most frequent word as the SecretCode. In the
-interest of improving performance, the system will be able to handle two
-identical implementations of the most frequent word algorithm, one running in
-software and one running in hardware. The performance of both implementations
-will be compared to evaluate the performance gains of hardware acceleration in
-this context.
+deconding it and returning the most frequent word as the SecretCode using a
+word frequency algorithm, the SecretAlgorithm. In the interest of improving
+performance, the system will be able to handle two identical implementations of
+the most frequent word algorithm, one running in software and one running in
+hardware. The performance of both implementations will be compared to evaluate
+the performance gains of hardware acceleration in this context.
 
 \section{Scope}
 The project measures performance by comparing the execution times of the
