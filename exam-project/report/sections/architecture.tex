@@ -1,13 +1,10 @@
 \chapter{Architecture}
-The SecretMessage needs to go through multiple stages of processing, including
-decoding and validation before the SecretAlgorithm can be applied to extract
-the SecretCode. These stages need to ensure that the SecretMessage is ready for
-processing by the SecretAlgorithm, and report back if any errors or
-inconsistencies are detected. On top of this, the architecture must support
-both software and hardware implementations of the SecretAlgorithm, allowing for
-performance comparison and potential hardware acceleration. The solution must
-also be efficient since preformance is a key consideration, so SecretMessages
-should be handled concurrently whenever possible.
+Each SecretMessage passes through decoding and validation before the
+SecretAlgorithm extracts the SecretCode. These stages prepare the message and
+report any errors or inconsistencies. The architecture supports software and
+hardware implementations for performance comparison and potential hardware
+acceleration. To improve efficiency, it processes messages concurrently
+whenever possible.
 
 To achieve this, the solution will use a pipes and filters architecture, where
 each stage of processing is implemented as a separate filter connected by
@@ -25,7 +22,7 @@ path.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth]{figures/architecture_components.pdf}
+    \includegraphics[width=0.6\textwidth]{figures/architecture_components.pdf}
     \caption{Structural component diagram.}
     \label{fig:architecture-components}
 \end{figure}
@@ -64,13 +61,10 @@ an alternative architecture for comparison.
     \label{fig:deployment-software}
 \end{figure}
 
-The architecture choice depends on the trade-off between performance and
-implementation complexity. The hardware-accelerated solution offers improved
-processing times for the most frequent word algorithm, while the software-only
-alternative provides a simpler design without the need for FPGA integration.
-Since performance is the primary concern, the hardware-accelerated architecture
-is preferred when processing speed is critical.
+Both architectures are meant to test the same algorithm implementation, but the
+hardware-accelerated version aims to improve performance by offloading the
+computationally intensive part to dedicated hardware.
 
-This architecture is built to support identical hardware and software
-implementation of the algorithm, as well as concurrent processing and cleaning
+This solution is built to support identical hardware and software
+implementations of the algorithm, as well as concurrent processing and cleaning
 of multiple SecretMessages.
