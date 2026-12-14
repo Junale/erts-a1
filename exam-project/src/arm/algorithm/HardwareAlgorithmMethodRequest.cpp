@@ -44,7 +44,7 @@ namespace
 
     static SemaphoreHandle_t hardwareMutex = nullptr;
 
-    voidinitializeHardware()
+    void initializeHardware()
     {
         if (hardwareMutex == nullptr)
         {

@@ -12,23 +12,6 @@
 #include <new>
 #include <utility>
 
-namespace
-{
-    void requestTaskEntry(void *context)
-    {
-        {
-
-            std::unique_ptr<std::pair<std::string, int>> request(
-                static_cast<std::pair<std::string, int> *>(context));
-            const std::list<std::string> &data = std::get<0>(*request);
-            const int requestId = std::get<1>(*request);
-
-            Base64DecoderPipe::instance().handle(data, requestId);
-        }
-        vTaskDelete(nullptr);
-    }
-}
-
 CommunicationHandler::CommunicationHandler() = default;
 
 CommunicationHandler::~CommunicationHandler() = default;
@@ -38,18 +21,34 @@ CommunicationHandler &CommunicationHandler::instance()
     static CommunicationHandler handler;
     return handler;
 }
-
 void CommunicationHandler::receiveRequest(const std::string &data)
 {
     const int requestId = getRequestId();
 
-    std::pair<std::string, int> *request =
-        new std::pair<std::string, int>(data, requestId);
-    if (xTaskCreate(requestTaskEntry, "pipeline", configMINIMAL_STACK_SIZE * 4,
-                    request, tskIDLE_PRIORITY + 1, nullptr) != pdPASS)
+    auto *request = new std::pair<std::string, int>(data, requestId);
+
+    if (xTaskCreate(requestTaskEntry,
+                    "pipeline",
+                    configMINIMAL_STACK_SIZE * 4,
+                    request,
+                    tskIDLE_PRIORITY + 1,
+                    nullptr) != pdPASS)
     {
         delete request;
     }
+}
+
+void CommunicationHandler::requestTaskEntry(void *context)
+{
+    std::unique_ptr<std::pair<std::string, int>> request(
+        static_cast<std::pair<std::string, int> *>(context));
+
+    const std::string &data = request->first;
+    const int requestId = request->second;
+
+    Base64DecoderPipe::instance().handle(data, requestId);
+
+    vTaskDelete(nullptr);
 }
 
 int CommunicationHandler::getRequestId()

@@ -19,6 +19,7 @@ public:
 
 private:
     int getRequestId();
+    static void requestTaskEntry(void *context);
     CommunicationHandler();
     ~CommunicationHandler();
 

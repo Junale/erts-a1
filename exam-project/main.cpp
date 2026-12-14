@@ -14,7 +14,7 @@ int main()
             {
                 const std::string messages[] = {
                     "hello world hello",
-                    "Ohh this? This is just a little something I whipped up.",
+                    "Oh this? This is just a little something I whipped up.",
                     "Can you crack my code, or will my code crack you? I'll let you find out!"};
 
                 CommunicationHandler &communication =
