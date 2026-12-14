@@ -32,7 +32,7 @@ void ResultFilter::handle(const std::list<std::string> &data,
         std::to_string(requestId) + "\" of the " +
         executionType + " execution was done in \"" +
         std::to_string(executionTime) +
-        "\" time with resulting secret code: \"" +
+        "\" ms with resulting secret code: \"" +
         data.front() + "\"";
     CommunicationHandler::instance().sendResponse(response);
 }
