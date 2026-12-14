@@ -1,16 +1,49 @@
 \chapter{Architecture}
 
 \section{System architecture}
-\textit{TODO: Present the system structure and interfaces.}
+The component diagram shows the processing pipeline and its error-reporting
+path.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/architecture_components.pdf}
+    \caption{Structural component diagram.}
+    \label{fig:architecture-components}
+\end{figure}
 
 \section{Software and process view}
-\textit{TODO: Show components, activities, and behavior.}
+The activity diagram summarizes request processing and its main failure cases.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{figures/architecture_activity.pdf}
+    \caption{Secret-message processing activity.}
+    \label{fig:architecture-activity}
+\end{figure}
 
 \section{Deployment view}
-\textit{TODO: Map the system to the PC and ZYBO platform.}
+The hardware-accelerated arrangement places the algorithm in FPGA logic and the
+remaining components on the ARM processor. The PC serial link is shown for
+context. UART communication is outside the project scope.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/deployment_hardware.pdf}
+    \caption{Hardware-accelerated deployment.}
+    \label{fig:deployment-hardware}
+\end{figure}
 
 \section{Alternative SoPC architectures}
-\textit{TODO: Describe and compare alternative HW/SW partitions.}
+The software-only alternative places the algorithm on the ARM processor
+instead.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/deployment_software.pdf}
+    \caption{Software-only alternative deployment.}
+    \label{fig:deployment-software}
+\end{figure}
 
 \section{Selected architecture}
-\textit{TODO: Justify the selected architecture and its HW/SW allocation.}
+The hardware-accelerated architecture is evaluated against the software
+alternative for performance. Its assumed security advantage is not measured.
