@@ -1,9 +1,9 @@
 #include "./AlgorithmPipe.hpp"
 #include "./SoftwareAlgorithmMethodRequest.hpp"
 #include "./HardwareAlgorithmMethodRequest.hpp"
+#include "../communication/ErrorHandler.hpp"
 
 #include <memory>
-#include <stdexcept>
 #include <utility>
 
 AlgorithmPipe::AlgorithmPipe()
@@ -17,34 +17,24 @@ AlgorithmPipe &AlgorithmPipe::instance()
     return pipe;
 }
 
-void AlgorithmPipe::handle(const std::string &data)
+void AlgorithmPipe::handle(const std::string &data, int requestId)
 {
-    AlgorithmResult hardwareResult = executeHardware(data);
-    AlgorithmResult softwareResult = executeSoftware(data);
-    const std::list<std::string> hardwareData = hardwareResult.get();
-    const double hardwareExecutionTime = hardwareResult.getExecutionTime();
-    const std::list<std::string> softwareData = softwareResult.get();
-    const double softwareExecutionTime = softwareResult.getExecutionTime();
-    ResultPipe::instance().handle(hardwareData, hardwareExecutionTime,
-                                  softwareData, softwareExecutionTime);
+    executeHardware(data, requestId);
+    executeSoftware(data, requestId);
 }
 
-AlgorithmResult AlgorithmPipe::executeSoftware(const std::string &data)
+void AlgorithmPipe::executeSoftware(const std::string &data, int requestId)
 {
-    AlgorithmResult result;
     std::unique_ptr<SoftwareAlgorithmMethodRequest> request(
-        new SoftwareAlgorithmMethodRequest(data, result));
+        new SoftwareAlgorithmMethodRequest(data, requestId));
     scheduler_.enqueue(std::move(request));
-    return result;
 }
 
-AlgorithmResult AlgorithmPipe::executeHardware(const std::string &data)
+void AlgorithmPipe::executeHardware(const std::string &data, int requestId)
 {
-    AlgorithmResult result;
     std::unique_ptr<HardwareAlgorithmMethodRequest> request(
-        new HardwareAlgorithmMethodRequest(data, result));
+        new HardwareAlgorithmMethodRequest(data, requestId));
     scheduler_.enqueue(std::move(request));
-    return result;
 }
 
 Scheduler &AlgorithmPipe::scheduler() noexcept

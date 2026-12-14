@@ -20,12 +20,13 @@ public:
     void enqueue(std::unique_ptr<AlgorithmMethodRequest> request);
     std::unique_ptr<AlgorithmMethodRequest> dequeue();
     bool isEmpty() const;
-    void close();
+    bool close();
 
 private:
     QueueHandle_t requests_;
     SemaphoreHandle_t mutex_;
     bool closed_ = false;
+    bool stopSignalSent_ = false;
 };
 
 #endif

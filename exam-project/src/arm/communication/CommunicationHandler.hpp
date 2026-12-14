@@ -1,6 +1,7 @@
 #ifndef ERTS_EXAM_COMMUNICATION_HANDLER_HPP
 #define ERTS_EXAM_COMMUNICATION_HANDLER_HPP
 
+#include <atomic>
 #include <string>
 
 class CommunicationHandler
@@ -17,8 +18,12 @@ public:
     void sendResponse(const std::string &data);
 
 private:
+    int getRequestId();
+    static void requestTaskEntry(void *context);
     CommunicationHandler();
     ~CommunicationHandler();
+
+    std::atomic<int> requestId_{0};
 };
 
 #endif
