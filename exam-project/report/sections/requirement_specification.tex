@@ -3,134 +3,139 @@
 \section{Functional requirements}
 
 \begin{longtable}{@{}p{0.14\textwidth}p{0.80\textwidth}@{}}
-    \toprule
-    \textbf{ID} & \textbf{Requirement}                                                \\
-    \midrule
-    \endfirsthead
-    \multicolumn{2}{c}{Functional requirements -- continued}                          \\
-    \toprule
-    \textbf{ID} & \textbf{Requirement}                                                \\
-    \midrule
-    \endhead
-    \bottomrule
-    \endfoot
-    FR-01       & The system shall accept a Base64-encoded message for processing.    \\
-    FR-02       & The system shall decode valid Base64 input and reject invalid
-    Base64 input.                                                                     \\
-    FR-03       & The system shall process the same decoded text with software and
-    hardware-accelerated implementations.                                             \\
-    FR-04       & Each implementation shall identify the most frequent word as the
-    SecretCode.                                                                       \\
-    FR-05       & The system shall return the SecretCode for each implementation.     \\
-    FR-06       & If the input contains no words or has no unique most frequent word,
-    the system shall report an error rather than a successful result.                 \\
+      \toprule
+      \textbf{ID} & \textbf{Requirement}                                                \\
+      \midrule
+      \endfirsthead
+      \multicolumn{2}{c}{Functional requirements -- continued}                          \\
+      \toprule
+      \textbf{ID} & \textbf{Requirement}                                                \\
+      \midrule
+      \endhead
+      \bottomrule
+      \endfoot
+      FR-01       & The system shall accept a Base64-encoded message for processing.    \\
+      FR-02       & The system shall decode valid Base64 input and reject invalid
+      Base64 input.                                                                     \\
+      FR-03       & The system shall process the same decoded text with software and
+      hardware-accelerated implementations.                                             \\
+      FR-04       & Each implementation shall identify the most frequent word as the
+      SecretCode.                                                                       \\
+      FR-05       & The system shall return the SecretCode for each implementation.     \\
+      FR-06       & If the input contains no words or has no unique most frequent word,
+      the system shall report an error rather than a successful result.                 \\
 \end{longtable}
 
 \section{Non-functional requirements}
 
 \begin{longtable}{@{}p{0.14\textwidth}p{0.80\textwidth}@{}}
-    \toprule
-    \textbf{ID} & \textbf{Requirement}                                               \\
-    \midrule
-    \endfirsthead
-    \multicolumn{2}{c}{Non-functional requirements -- continued}                     \\
-    \toprule
-    \textbf{ID} & \textbf{Requirement}                                               \\
-    \midrule
-    \endhead
-    \bottomrule
-    \endfoot
-    NFR-01
-                & The system shall include a processor-based software implementation
-    and a hardware-accelerated IP implementation on the ZYBO platform.               \\
-    NFR-02
-                & On an agreed benchmark collection, the hardware-accelerated
-    implementation should have lower processing time than the software
-    implementation.                                                                  \\
-    NFR-03
-                & Both implementations shall produce the expected SecretCode for the
-    same input.                                                                      \\
-    NFR-04
-                & Both implementations shall use identical rules for case,
-    punctuation, word boundaries, and ties.                                          \\
-    NFR-05
-                & Processing-time measurements shall exclude message transfer and
-    Base64 decoding. Hardware measurements shall include the data
-    transfers required to use the accelerator.                                       \\
+      \toprule
+      \textbf{ID} & \textbf{Requirement}                                               \\
+      \midrule
+      \endfirsthead
+      \multicolumn{2}{c}{Non-functional requirements -- continued}                     \\
+      \toprule
+      \textbf{ID} & \textbf{Requirement}                                               \\
+      \midrule
+      \endhead
+      \bottomrule
+      \endfoot
+      NFR-01
+                  & The system shall include a processor-based software implementation
+      and a hardware-accelerated IP implementation on the ZYBO platform.               \\
+      NFR-02
+                  & On an agreed benchmark collection, the hardware-accelerated
+      implementation should have lower processing time than the software
+      implementation.                                                                  \\
+      NFR-03
+                  & Both implementations shall produce the expected SecretCode for the
+      same input.                                                                      \\
+      NFR-04
+                  & Both implementations shall use identical rules for case,
+      punctuation, word boundaries, and ties.                                          \\
+      NFR-05
+                  & Processing-time measurements shall exclude message transfer and
+      Base64 decoding. Hardware measurements shall include the data
+      transfers required to use the accelerator.                                       \\
+      NFR-06
+                  & The system should process independent messages concurrently when
+      platform resources permit, while preserving correct results. Otherwise, it may
+      process messages sequentially.                                                   \\
 \end{longtable}
 
 \section{Use-case model}
 
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.7\textwidth]{figures/use_case.pdf}
-    \caption{Use-case diagram for SecretCode extraction.}
-    \label{fig:use-case}
+      \centering
+      \includegraphics[width=0.5\textwidth]{figures/use_case.pdf}
+      \caption{Use-case diagram for SecretCode extraction.}
+      \label{fig:use-case}
 \end{figure}
 
 \subsection{Fully dressed use case}
 
 \arrayrulecolor{black!25}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|p{0.72\textwidth}|}
-    \caption{UC1: Extract SecretCode.}
-    \label{tab:uc1}                                                                                       \\
-    \hline
-    \textbf{Field} & \textbf{Description}                                                                 \\
-    \hline
-    \endfirsthead
-    \multicolumn{2}{|c|}{\tablename\ \thetable\ -- continued from previous page}                          \\
-    \hline
-    \textbf{Field} & \textbf{Description}                                                                 \\
-    \hline
-    \endhead
-    \hline
-    \endfoot
-    Goal
-                   & Find the SecretCode in a Base64-encoded message and compare software
-    and hardware-accelerated processing times.                                                            \\
-    \hline
-    Initiation
-                   & The Secret Agent requests analysis of an available secret message.                   \\
-    \hline
-    Primary actor
-                   & Secret Agent.                                                                        \\
-    \hline
-    Concurrent activations
-                   & Single. One message is processed at a time.                                          \\
-    \hline
-    Preconditions
-                   & The system is ready and a Base64-encoded message is available.                       \\
-    \hline
-    Success state
-                   & The Secret Agent receives the SecretCode and the processing time for
-    each implementation.                                                                                  \\
-    \hline
-    Error state
-                   & The failure is reported without presenting an incomplete or invalid
-    result as successful; the system is ready for another request.                                        \\
-    \hline
-    Main success scenario
-                   & \begin{enumerate}[leftmargin=*,nosep]
-                         \item The Secret Agent submits a Base64-encoded message.
-                         \item The system decodes the message into text.
-                         \item The software implementation finds the most frequent word and its processing
-                               time is recorded.
-                         \item The hardware-accelerated implementation processes the same text, and its result
-                               and processing time are recorded.
-                         \item The system returns the SecretCode and processing times for both
-                               implementations.
-                     \end{enumerate} \\
-    \hline
-    Extensions
-                   & \begin{enumerate}[leftmargin=*,nosep]
-                         \item[2a.] The message is invalid Base64: reject it and report an
-                               error.
-                         \item[2b.] The decoded text contains no words: report that a
-                               SecretCode cannot be determined.
-                         \item[3a.] No unique most frequent word can be determined: report
-                               an error rather than returning an ambiguous result.
-                     \end{enumerate}                     \\
-    \hline
+      \caption{UC1: Extract SecretCode.}
+      \label{tab:uc1}                                                                                       \\
+      \hline
+      \textbf{Field} & \textbf{Description}                                                                 \\
+      \hline
+      \endfirsthead
+      \multicolumn{2}{|c|}{\tablename\ \thetable\ -- continued from previous page}                          \\
+      \hline
+      \textbf{Field} & \textbf{Description}                                                                 \\
+      \hline
+      \endhead
+      \hline
+      \endfoot
+      Goal
+                     & Find the SecretCode in a Base64-encoded message and compare software
+      and hardware-accelerated processing times.                                                            \\
+      \hline
+      Initiation
+                     & The Secret Agent requests analysis of an available secret message.                   \\
+      \hline
+      Primary actor
+                     & Secret Agent.                                                                        \\
+      \hline
+      Concurrent activations
+                     & Multiple messages may be processed concurrently when resources permit.
+      Otherwise, one message is processed at a time.                                                        \\
+      \hline
+      Preconditions
+                     & The system is ready and a Base64-encoded message is available.                       \\
+      \hline
+      Success state
+                     & The Secret Agent receives the SecretCode and the processing time for
+      each implementation.                                                                                  \\
+      \hline
+      Error state
+                     & The failure is reported without presenting an incomplete or invalid
+      result as successful; the system is ready for another request.                                        \\
+      \hline
+      Main success scenario
+                     & \begin{enumerate}[leftmargin=*,nosep]
+                             \item The Secret Agent submits a Base64-encoded message.
+                             \item The system decodes the message into text.
+                             \item The software implementation finds the most frequent word and its processing
+                                   time is recorded.
+                             \item The hardware-accelerated implementation processes the same text, and its result
+                                   and processing time are recorded.
+                             \item The system returns the SecretCode and processing times for both
+                                   implementations.
+                       \end{enumerate} \\
+      \hline
+      Extensions
+                     & \begin{enumerate}[leftmargin=*,nosep]
+                             \item[2a.] The message is invalid Base64: reject it and report an
+                                   error.
+                             \item[2b.] The decoded text contains no words: report that a
+                                   SecretCode cannot be determined.
+                             \item[3a.] No unique most frequent word can be determined: report
+                                   an error rather than returning an ambiguous result.
+                       \end{enumerate}                     \\
+      \hline
 \end{longtable}
 \arrayrulecolor{black}
 

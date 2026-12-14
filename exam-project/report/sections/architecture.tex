@@ -1,4 +1,23 @@
 \chapter{Architecture}
+The SecretMessage needs to go through multiple stages of processing, including
+decoding and validation before the SecretAlgorithm can be applied to extract
+the SecretCode. These stages need to ensure that the SecretMessage is ready for
+processing by the SecretAlgorithm, and report back if any errors or
+inconsistencies are detected. On top of this, the architecture must support
+both software and hardware implementations of the SecretAlgorithm, allowing for
+performance comparison and potential hardware acceleration. The solution must
+also be efficient since preformance is a key consideration, so SecretMessages
+should be handled concurrently whenever possible.
+
+To achieve this, the solution will use a pipes and filters architecture, where
+each stage of processing is implemented as a separate filter connected by
+pipes. This allows for concurrent processing and modular error handling,
+ensuring that each stage can operate independently and report issues as they
+arise.
+
+The following sections describe the system architecture from different
+perspectives, including component structure, software and process view,
+deployment, and an alternative architecture for comparison.
 
 \section{System architecture}
 The component diagram shows the processing pipeline and its error-reporting
@@ -22,9 +41,9 @@ The activity diagram summarizes request processing and its main failure cases.
 \end{figure}
 \newpage
 \section{Deployment view}
-The hardware-accelerated arrangement places the algorithm in FPGA logic and the
-remaining components on the ARM processor. The PC serial link is shown for
-context. UART communication is outside the project scope.
+Since the most frequent word algorithm is the core computational component,
+this is what will be hardware-accellerated, while other components will remain
+on the ARM processor. The deployment diagram illustrates this arrangement.
 
 \begin{figure}[H]
     \centering
@@ -34,8 +53,9 @@ context. UART communication is outside the project scope.
 \end{figure}
 \newpage
 \section{Alternative SoPC architecture}
-The software-only alternative places the algorithm on the ARM processor
-instead.
+The software-only alternative places the algorithm on the ARM processor with
+the other components, providing a simpler, non-hardware-accelerated solution as
+an alternative architecture for comparison.
 
 \begin{figure}[H]
     \centering
@@ -44,6 +64,13 @@ instead.
     \label{fig:deployment-software}
 \end{figure}
 
-\section{Selected architecture}
-The hardware-accelerated architecture is evaluated against the software
-alternative for performance. Its assumed security advantage is not measured.
+The architecture choice depends on the trade-off between performance and
+implementation complexity. The hardware-accelerated solution offers improved
+processing times for the most frequent word algorithm, while the software-only
+alternative provides a simpler design without the need for FPGA integration.
+Since performance is the primary concern, the hardware-accelerated architecture
+is preferred when processing speed is critical.
+
+This architecture is built to support identical hardware and software
+implementation of the algorithm, as well as concurrent processing and cleaning
+of multiple SecretMessages.
