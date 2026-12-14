@@ -156,36 +156,125 @@ classDiagram
     direction BT
     class CommunicationHandler {
         <<singleton>>
+        - requestId_: atomic~int~
+        - CommunicationHandler()
+        - ~CommunicationHandler()
+        - getRequestId() int
+        - requestTaskEntry(context: void*) void$
+        + instance() CommunicationHandler$
         + receiveRequest(data: string): void
         + sendResponse(data: string): void
     }
     class ErrorHandler {
         <<singleton>>
+        - ErrorHandler()
+        + instance() ErrorHandler$
         + report(error: string): void
     }
-    class Base64DecoderPipe
-    class Base64DecoderFilter{
-        - base64Decode(data: string, decodedData: string): bool
-        - validate(decodedData: string): bool
+    class Base64DecoderPipe {
+        <<singleton>>
+        - filters_: vector~Base64DecoderFilter~
+        - nextFilterIndex_: atomic~size_t~
+        - Base64DecoderPipe()
+        - getFilter(index: size_t) Base64DecoderFilter
+        - taskEntry(context: void*) void$
+        + instance() Base64DecoderPipe$
         + handle(data: string, requestId: int): void
     }
-    class ResultFilter{
+    class Base64DecoderFilter {
+        - maxTextLength_: size_t$
+        - maxWordLength_: size_t$
+        - maxEncodedLength_: size_t$
+        - base64Decode(data: string, decoded: string, requestId: int) bool
+        - validate(decodedData: string) bool
+        + handle(data: string, requestId: int): void
+    }
+    class ResultPipe {
+        <<singleton>>
+        - filters_: vector~ResultFilter~
+        - nextFilterIndex_: atomic~size_t~
+        - ResultPipe()
+        - getFilter(index: size_t) ResultFilter
+        - taskEntry(context: void*) void$
+        + instance() ResultPipe$
         + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
     }
-    class ResultPipe
-
-    class AlgorithmMethodRequest{
-        # requestId: int
-        # executionType: string
-        # getResultPipe(): ResultPipe
+    class ResultFilter {
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
     }
+    class AlgorithmMethodRequest {
+        - data_: string
+        - requestId_: int
+        - executionType_: string
+        - executionTime_: double
+        # data() string
+        # requestId() int
+        # executionType() string
+        # executionTime() double
+        # setExecutionTime(executionTime: double) void
+        # getResultPipe() ResultPipe
+        + AlgorithmMethodRequest(data: string, requestId: int, executionType: string)
+        + ~AlgorithmMethodRequest()
+        + execute() void*
+    }
+    class HardwareAlgorithmMethodRequest {
+        + HardwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
+    }
+    class SoftwareAlgorithmMethodRequest {
+        + SoftwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
+    }
+    class AlgorithmPipe {
+        <<singleton>>
+        - activationQueue_: ActivationQueue
+        - scheduler_: Scheduler
+        - AlgorithmPipe()
+        + instance() AlgorithmPipe$
+        + handle(data: string, requestId: int) void
+        + executeHardware(data: string, requestId: int) void
+        + executeSoftware(data: string, requestId: int) void
+        + scheduler() Scheduler
+    }
+    class Scheduler {
+        - activationQueue_: ActivationQueue
+        - worker_: TaskHandle_t
+        - completed_: SemaphoreHandle_t
+        - stopped_: bool
+        - workerEntry(context: void*) void$
+        + Scheduler(activationQueue: ActivationQueue&)
+        + ~Scheduler()
+        + enqueue(request: unique_ptr~AlgorithmMethodRequest~) void
+        + dispatch() void
+    }
+    class ActivationQueue {
+        - requests_: QueueHandle_t
+        - mutex_: SemaphoreHandle_t
+        - closed_: bool
+        - stopSignalSent_: bool
+        + ActivationQueue()
+        + ~ActivationQueue()
+        + enqueue(request: unique_ptr~AlgorithmMethodRequest~) void
+        + dequeue() unique_ptr~AlgorithmMethodRequest~
+        + isEmpty() bool
+        + close() bool
+    }
+
+    AlgorithmMethodRequest <|-- HardwareAlgorithmMethodRequest
+    AlgorithmMethodRequest <|-- SoftwareAlgorithmMethodRequest
     CommunicationHandler ..> Base64DecoderPipe : forwards request with ID
-    Base64DecoderPipe --> Base64DecoderFilter
-    ResultPipe --> ResultFilter : forwards algorithm results
-    AlgorithmMethodRequest --> ResultPipe : sends completed results
-    CommunicationHandler --> ErrorHandler : reports pipeline exceptions
-    Base64DecoderFilter --> ErrorHandler : reports decode/pipeline errors
+    Base64DecoderPipe "1" --> "3" Base64DecoderFilter
+    Base64DecoderFilter --> AlgorithmPipe : forwards valid decoded data
+    AlgorithmPipe --> Scheduler : enqueues requests
+    Scheduler --> ActivationQueue : enqueues and retrieves requests
+    ActivationQueue *-- AlgorithmMethodRequest : stores requests
+    AlgorithmMethodRequest --> ResultPipe : submits completed results
+    ResultPipe "1" --> "3" ResultFilter : forwards algorithm results
+    ActivationQueue --> ErrorHandler : reports queue errors
+    Base64DecoderFilter --> ErrorHandler : reports decoding errors
     ResultFilter --> ErrorHandler : reports invalid results
+    HardwareAlgorithmMethodRequest --> ErrorHandler : reports execution errors
+    SoftwareAlgorithmMethodRequest --> ErrorHandler : reports execution errors
     ErrorHandler --> CommunicationHandler : sends error response
     ResultFilter ..> CommunicationHandler : sends response
 
@@ -201,57 +290,131 @@ classDiagram
 classDiagram
     class CommunicationHandler{
         <<singleton>>
+        - requestId_: atomic~int~
+        - CommunicationHandler()
+        - ~CommunicationHandler()
+        - getRequestId() int
+        - requestTaskEntry(context: void*) void$
+        + instance() CommunicationHandler$
         + receiveRequest(data: string): void
         + sendResponse(data: string): void
     }
     class Base64DecoderPipe{
         <<singleton>>
-        - filters: Base64DecoderFilter[]
+        - filters_: vector~Base64DecoderFilter~
+        - nextFilterIndex_: atomic~size_t~
+        - Base64DecoderPipe()
+        - getFilter(index: size_t) Base64DecoderFilter
+        - taskEntry(context: void*) void$
+        + instance() Base64DecoderPipe$
         + handle(data: string, requestId: int): void
-        - getFilter(): Base64DecoderFilter
     }
     class Base64DecoderFilter{
-        - base64Decode(data: string, decodedData: string): bool
+        - maxTextLength_: size_t$
+        - maxWordLength_: size_t$
+        - maxEncodedLength_: size_t$
+        - base64Decode(data: string, decoded: string, requestId: int): bool
         - validate(decodedData: string): bool
         + handle(data: string, requestId: int): void
     }
 
     class AlgorithmPipe{
         <<singleton>>
-        - activationQueue: ActivationQueue
+        - activationQueue_: ActivationQueue
+        - scheduler_: Scheduler
+        - AlgorithmPipe()
+        + instance() AlgorithmPipe$
         + handle(data: string, requestId: int): void
         + executeHardware(data: string, requestId: int): void
         + executeSoftware(data: string, requestId: int): void
+        + scheduler() Scheduler
     }
 
     class ResultPipe{
         <<singleton>>
-        - filters: ResultFilter[]
+        - filters_: vector~ResultFilter~
+        - nextFilterIndex_: atomic~size_t~
+        - ResultPipe()
+        - getFilter(index: size_t) ResultFilter
+        - taskEntry(context: void*) void$
+        + instance() ResultPipe$
         + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
-        - getFilter(): ResultFilter
     }
 
     class ResultFilter{
         + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
     }
+    class ErrorHandler{
+        <<singleton>>
+        - ErrorHandler()
+        + instance() ErrorHandler$
+        + report(error: string): void
+    }
 
     class Scheduler{
-        + enqueue(request: AlgorithmMethodRequest): void
+        - activationQueue_: ActivationQueue
+        - worker_: TaskHandle_t
+        - completed_: SemaphoreHandle_t
+        - stopped_: bool
+        - workerEntry(context: void*) void$
+        + Scheduler(activationQueue: ActivationQueue&)
+        + ~Scheduler()
+        + enqueue(request: unique_ptr~AlgorithmMethodRequest~): void
         + dispatch(): void
     }
-    class AlgorithmMethodRequest{
-        # requestId: int
-        # executionType: string
-        # getResultPipe(): ResultPipe
-        + execute(): void
+    class ActivationQueue{
+        - requests_: QueueHandle_t
+        - mutex_: SemaphoreHandle_t
+        - closed_: bool
+        - stopSignalSent_: bool
+        + ActivationQueue()
+        + ~ActivationQueue()
+        + enqueue(request: unique_ptr~AlgorithmMethodRequest~): void
+        + dequeue() unique_ptr~AlgorithmMethodRequest~
+        + isEmpty() bool
+        + close() bool
     }
-
+    class AlgorithmMethodRequest{
+        - data_: string
+        - requestId_: int
+        - executionType_: string
+        - executionTime_: double
+        # data() string
+        # requestId() int
+        # executionType() string
+        # executionTime() double
+        # setExecutionTime(executionTime: double) void
+        # getResultPipe() ResultPipe
+        + AlgorithmMethodRequest(data: string, requestId: int, executionType: string)
+        + ~AlgorithmMethodRequest()
+        + execute() void*
+    }
+    class HardwareAlgorithmMethodRequest{
+        + HardwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
+    }
+    class SoftwareAlgorithmMethodRequest{
+        + SoftwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
+    }
+    AlgorithmMethodRequest <|-- HardwareAlgorithmMethodRequest
+    AlgorithmMethodRequest <|-- SoftwareAlgorithmMethodRequest
     CommunicationHandler --> Base64DecoderPipe : forwards request with ID
-    Base64DecoderPipe "1" --> "*" Base64DecoderFilter
-    Base64DecoderFilter "*" --> "1" AlgorithmPipe
-    AlgorithmPipe --> Scheduler : enqueues work and returns
-    AlgorithmMethodRequest --> ResultPipe : submits completed result
-    ResultPipe "1" --> "*" ResultFilter
+    Base64DecoderPipe "1" --> "3" Base64DecoderFilter
+    Base64DecoderFilter --> AlgorithmPipe : forwards valid decoded data
+    AlgorithmPipe *-- ActivationQueue
+    AlgorithmPipe *-- Scheduler : owns scheduler and enqueues work
+    Scheduler --> ActivationQueue : enqueues and retrieves requests
+    ActivationQueue *-- AlgorithmMethodRequest : stores requests
+    Scheduler --> AlgorithmMethodRequest : executes requests
+    AlgorithmMethodRequest --> ResultPipe : submits completed results
+    ResultPipe "1" --> "3" ResultFilter
+    ActivationQueue --> ErrorHandler : reports queue errors
+    Base64DecoderFilter --> ErrorHandler : reports decoding errors
+    ResultFilter --> ErrorHandler : reports invalid results
+    HardwareAlgorithmMethodRequest --> ErrorHandler : reports execution errors
+    SoftwareAlgorithmMethodRequest --> ErrorHandler : reports execution errors
+    ErrorHandler --> CommunicationHandler : sends error response
     ResultFilter ..> CommunicationHandler : sends response
 
 ```
@@ -318,17 +481,25 @@ classDiagram
     direction TB
     class AlgorithmPipe{
         <<singleton>>
-        - activationQueue: ActivationQueue
+        - activationQueue_: ActivationQueue
+        - scheduler_: Scheduler
+        - AlgorithmPipe()
+        + instance() AlgorithmPipe$
         + handle(data: string, requestId: int): void
         + executeHardware(data: string, requestId: int): void
         + executeSoftware(data: string, requestId: int): void
+        + scheduler() Scheduler
     }
 
     class ResultPipe{
         <<singleton>>
-        - filters: ResultFilter[]
+        - filters_: vector~ResultFilter~
+        - nextFilterIndex_: atomic~size_t~
+        - ResultPipe()
+        - getFilter(index: size_t) ResultFilter
+        - taskEntry(context: void*) void$
+        + instance() ResultPipe$
         + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
-        - getFilter(): ResultFilter
     }
 
     class ResultFilter{
@@ -336,54 +507,68 @@ classDiagram
     }
 
     class Scheduler {
-        - activationQueue: ActivationQueue
-        - worker: TaskHandle
-        - completed: Semaphore
-        + enqueue(request: AlgorithmMethodRequest): void
-        + shutdown(): void
+        - activationQueue_: ActivationQueue
+        - worker_: TaskHandle_t
+        - completed_: SemaphoreHandle_t
+        - stopped_: bool
+        - workerEntry(context: void*) void$
+        + Scheduler(activationQueue: ActivationQueue&)
+        + ~Scheduler()
+        + enqueue(request: unique_ptr~AlgorithmMethodRequest~): void
         + dispatch(): void
     }
 
     class ActivationQueue {
-        - requests: FreeRTOS Queue
-        - mutex: FreeRTOS Mutex
-        + enqueue(request: AlgorithmMethodRequest): void
-        + dequeue(): AlgorithmMethodRequest
-        + isEmpty(): bool
-        + close(): bool
+        - requests_: QueueHandle_t
+        - mutex_: SemaphoreHandle_t
+        - closed_: bool
+        - stopSignalSent_: bool
+        + ActivationQueue()
+        + ~ActivationQueue()
+        + enqueue(request: unique_ptr~AlgorithmMethodRequest~): void
+        + dequeue() unique_ptr~AlgorithmMethodRequest~
+        + isEmpty() bool
+        + close() bool
     }
 
 
     class AlgorithmMethodRequest {
-        - string: data
-        - requestId: int
-        - executionType: string
-        - executionTime: double
-        + execute(): void
-        + getResultPipe(): ResultPipe
+        - data_: string
+        - requestId_: int
+        - executionType_: string
+        - executionTime_: double
+        # data() string
+        # requestId() int
+        # executionType() string
+        # executionTime() double
+        # setExecutionTime(executionTime: double) void
+        # getResultPipe() ResultPipe
+        + AlgorithmMethodRequest(data: string, requestId: int, executionType: string)
+        + ~AlgorithmMethodRequest()
+        + execute() void*
     }
 
     class SoftwareAlgorithmMethodRequest {
-        +execute(): void
+        + SoftwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
     }
 
     class HardwareAlgorithmMethodRequest {
-        +execute(): void
+        + HardwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
     }
 
     AlgorithmMethodRequest <|-- SoftwareAlgorithmMethodRequest
     AlgorithmMethodRequest <|-- HardwareAlgorithmMethodRequest
 
     AlgorithmPipe --> AlgorithmMethodRequest : creates requests
-    AlgorithmPipe --> Scheduler : returns without awaiting results
+    AlgorithmPipe *-- ActivationQueue
+    AlgorithmPipe *-- Scheduler
     AlgorithmMethodRequest --> ResultPipe : sends each completion
-    ResultPipe --> ResultFilter : invokes
-    Scheduler --> ActivationQueue : enqueues requests
-
-    Scheduler --> ActivationQueue : retrieves requests
+    ResultPipe "1" --> "3" ResultFilter : invokes
+    Scheduler --> ActivationQueue : enqueues and retrieves requests
     Scheduler --> AlgorithmMethodRequest : executes requests
-
-    ActivationQueue o-- AlgorithmMethodRequest : stores
+    ActivationQueue *-- AlgorithmMethodRequest : stores
 ```
 
 ```mermaid
