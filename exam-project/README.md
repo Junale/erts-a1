@@ -7,13 +7,14 @@ The architecture, class, and behaviour diagrams are in
 
 ARM headers declare the classes; matching `.cpp` files contain their implementations.
 Start at `receiveRequest()` in [CommunicationHandler.cpp](src/arm/communication/CommunicationHandler.cpp)
-to follow the pipeline. The handler forwards requests into the decoder pipe, and
-the result or error path calls it to send a response.
+to follow the pipeline. The handler creates a request task that enters the
+decoder pipe, and result/error tasks call it to send responses.
 
 The ARM source is grouped by responsibility, with headers beside their implementations:
 - `src/arm/communication`: request/response handling and error reporting.
 - `src/arm/decoder`: Base64 decoding and input validation.
-- `src/arm/algorithm`: algorithm pipe, software/hardware requests, and result validation.
+- `src/arm/algorithm`: algorithm pipe and software/hardware requests.
+- `src/arm/result`: result pipe and result validation/response handling.
 - `src/arm/active_object`: scheduler, activation queue, and base request class.
 
 ## Build and run
@@ -24,13 +25,15 @@ builds, set `ERTS_FREERTOS_INCLUDE_DIRS` and `ERTS_FREERTOS_LIBRARIES` to the
 FreeRTOS/BSP paths and link inputs supplied by that BSP. Initial configuration
 also downloads cppcodec.
 
-The demo creates a task for its sample request and starts the FreeRTOS scheduler.
-The communication handler does not create tasks or own queues; the algorithm
-active object remains responsible for scheduling algorithm work. The scheduler
-is expected to run on the Cortex-A9 target; the host CMake compiler cannot
-validate the BSP integration. `sendResponse()` currently writes to standard
-output; replace that transport operation with UART transmission when the
-hardware communication path is connected.
+The demo creates a producer task and starts the FreeRTOS scheduler. Each
+`receiveRequest()` starts a pipeline task; the result filter starts a separate
+task to validate and send the response. The algorithm active object retains the
+only work queue and serializes hardware/software execution. Pipeline tasks may
+complete in a different order than their requests arrived. The scheduler is
+expected to run on the Cortex-A9 target; the host CMake compiler cannot validate
+the BSP integration. `sendResponse()` currently writes to standard output;
+replace that transport operation with UART transmission when the hardware
+communication path is connected.
 
 The CMake test executables also require a running FreeRTOS scheduler and BSP.
 They are not runnable as ordinary desktop CTest programs.
@@ -48,12 +51,15 @@ frequent word, or an error if words tie. Stop it with Ctrl+C.
 
 ## Request validation
 
-The decoder pipe forwards to its filter, which decodes Base64, validates the
-text, and calls `AlgorithmPipe` directly. Decoder and result validation failures
-throw exceptions. `CommunicationHandler::receiveRequest()` reports pipeline
-exceptions once through `ErrorHandler`. The result filter and error handler
-deliver responses through `CommunicationHandler::sendResponse()`. Integration
-tests use this same request path and capture its output.
+The decoder pipe forwards to its filter, which decodes Base64 and validates the
+text before calling `AlgorithmPipe`. The algorithm pipe passes completed
+results to `ResultPipe`, which forwards them to `ResultFilter`. Decoder
+validation, invalid algorithm
+results, and algorithm execution failures are reported through `ErrorHandler`;
+`CommunicationHandler::receiveRequest()` reports task-creation and unexpected
+pipeline failures. Successful results and reported errors go through
+`CommunicationHandler::sendResponse()`. Integration tests wait for asynchronous
+responses and exercise direct error reporting.
 
 ## Algorithm execution
 
@@ -73,8 +79,9 @@ Request failures propagate as error strings and are rethrown as
 The software algorithm counts words without regard to ASCII letter case and
 returns every word tied for the highest frequency. `ResultFilter` forwards a
 summary containing the hardware and software winner and execution time when
-both algorithms have exactly one nonempty winner; otherwise it throws a
-validation error.
+both algorithms have exactly one nonempty winner; otherwise it reports a
+validation error through `ErrorHandler`. `ResultPipe` owns and invokes the
+result filter.
 
 The original [HLS implementation](src/hls/hls.cpp) is unchanged.
 [hls_simple.cpp](src/hls/hls_simple.cpp) is a separate HLS top function,

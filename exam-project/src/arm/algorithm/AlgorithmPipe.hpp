@@ -3,11 +3,9 @@
 
 #include "../active_object/ActivationQueue.hpp"
 #include "../active_object/Scheduler.hpp"
-#include "./ResultFilter.hpp"
+#include "../result/ResultPipe.hpp"
 
-#include <list>
 #include <string>
-#include <vector>
 
 class AlgorithmPipe {
 public:
@@ -24,9 +22,7 @@ public:
 
 private:
     AlgorithmPipe();
-    ResultFilter& getFilter();
 
-    std::vector<ResultFilter> filters_;
     ActivationQueue activationQueue_;
     Scheduler scheduler_;
 };

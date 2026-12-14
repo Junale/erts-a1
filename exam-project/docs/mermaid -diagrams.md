@@ -51,12 +51,14 @@ classDiagram
     class CommunicationHandler
     class Base64Decoder
     class SecretAlgorithm
+    class ResultPipe
     class ResultFilter
     class ErrorHandler
 
     CommunicationHandler --> Base64Decoder : sends base64 encoded data to
     Base64Decoder --> SecretAlgorithm : sends decoded data to
-    SecretAlgorithm --> ResultFilter : sends most frequent word(s) to
+    SecretAlgorithm --> ResultPipe : sends algorithm results to
+    ResultPipe --> ResultFilter : forwards results to
     ResultFilter --> CommunicationHandler : sends result to
     ErrorHandler --> CommunicationHandler : sends error to
 
@@ -160,20 +162,27 @@ classDiagram
         <<singleton>>
         + report(error: string): void
     }
+    class Base64DecoderPipe
     class Base64DecoderFilter{
-        - base64Decode(data: string): string
+        - base64Decode(data: string, decodedData: string): bool
         - validate(decodedData: string): bool
         + handle(data: string): void
     }
     class ResultFilter{
-        - validate(data: list~string~): bool
-        + handle(data: list~string~): void
+        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
     }
+    class ResultPipe
 
-    CommunicationHandler --> Base64DecoderPipe : forwards request
+    class AlgorithmPipe
+    CommunicationHandler ..> Base64DecoderPipe : starts request task
+    Base64DecoderPipe --> Base64DecoderFilter
+    ResultPipe --> ResultFilter : forwards algorithm results
+    AlgorithmPipe --> ResultPipe : sends completed results
     CommunicationHandler --> ErrorHandler : reports pipeline exceptions
+    Base64DecoderFilter --> ErrorHandler : reports decode/pipeline errors
+    ResultFilter --> ErrorHandler : reports invalid results
     ErrorHandler --> CommunicationHandler : sends error response
-    ResultFilter --> CommunicationHandler : sends result
+    ResultFilter ..> CommunicationHandler : result task sends response
 
 ```
 ```mermaid
@@ -196,24 +205,28 @@ classDiagram
         - getFilter(): Base64DecoderFilter
     }
     class Base64DecoderFilter{
-        - base64Decode(data: string): string
+        - base64Decode(data: string, decodedData: string): bool
         - validate(decodedData: string): bool
         + handle(data: string): void
     }
 
     class AlgorithmPipe{
         <<singleton>>
-        - filters: ResultFilter[]
-        - getFilter(): ResultFilter
         - activationQueue: ActivationQueue
         + handle(data: string): void
-        + executeHardware(data: string): Future~List~string~~
-        + executeSoftware(data: string): Future~List~string~~
+        + executeHardware(data: string): AlgorithmResult
+        + executeSoftware(data: string): AlgorithmResult
+    }
+
+    class ResultPipe{
+        <<singleton>>
+        - filters: ResultFilter[]
+        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
+        - getFilter(): ResultFilter
     }
 
     class ResultFilter{
-        - validate(data: list~string~): bool
-        + handle(data: list~string~): void
+        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
     }
 
     class Scheduler{
@@ -221,12 +234,13 @@ classDiagram
         + dispatch(): void
     }
 
-    CommunicationHandler --> Base64DecoderPipe
+    CommunicationHandler ..> Base64DecoderPipe : starts a pipeline task
     Base64DecoderPipe "1" --> "*" Base64DecoderFilter
     Base64DecoderFilter "*" --> "1" AlgorithmPipe
-    AlgorithmPipe "1" --> "*" ResultFilter
+    AlgorithmPipe --> ResultPipe : passes completed results
+    ResultPipe "1" --> "*" ResultFilter
     AlgorithmPipe --> Scheduler : enqueues work and waits for results
-    ResultFilter --> CommunicationHandler
+    ResultFilter ..> CommunicationHandler : result task sends response
 
 ```
 
@@ -236,23 +250,27 @@ classDiagram
 ---
 sequenceDiagram
     participant Main
-    participant RequestTask
+    participant ProducerTask
     participant CommunicationHandler
     participant Transport
+    participant PipelineTask
     participant Base64DecoderPipe
     participant Base64DecoderFilter
     participant AlgorithmPipe
     participant Scheduler
+    participant ResultPipe
     participant ResultFilter
+    participant ResultTask
     participant ErrorHandler
 
-    Main->>Main: create request task and start FreeRTOS scheduler
-    RequestTask->>CommunicationHandler: receiveRequest(data)
-    CommunicationHandler->>Base64DecoderPipe: handle(data)
+    Main->>Main: create producer task and start FreeRTOS scheduler
+    ProducerTask->>CommunicationHandler: receiveRequest(data)
+    CommunicationHandler->>PipelineTask: create task with request
+    CommunicationHandler-->>ProducerTask: return immediately
+    PipelineTask->>Base64DecoderPipe: handle(data)
     Base64DecoderPipe->>Base64DecoderFilter: handle(data)
     alt Invalid encoded or decoded message
-        Base64DecoderFilter-->>CommunicationHandler: throw validation error
-        CommunicationHandler->>ErrorHandler: report(error)
+        Base64DecoderFilter->>ErrorHandler: report(error)
         ErrorHandler->>CommunicationHandler: sendResponse(error)
     else Valid message
         Base64DecoderFilter->>AlgorithmPipe: handle(decoded)
@@ -260,17 +278,18 @@ sequenceDiagram
         Note over Scheduler: Active object executes queued work serially
         Scheduler-->>AlgorithmPipe: publish results
         Note over AlgorithmPipe: Waits for both results before continuing
-        AlgorithmPipe->>ResultFilter: handle(results)
+        AlgorithmPipe->>ResultPipe: handle(results)
+        ResultPipe->>ResultFilter: handle(results)
+        ResultFilter->>ResultTask: create task with copied results
         alt Exactly one nonempty winner
-            ResultFilter->>CommunicationHandler: sendResponse(result)
+            ResultTask->>CommunicationHandler: sendResponse(result)
         else Invalid result
-            ResultFilter-->>AlgorithmPipe: throw validation error
-            AlgorithmPipe-->>CommunicationHandler: propagate validation error
-            CommunicationHandler->>ErrorHandler: report(error)
+            ResultTask->>ErrorHandler: report(error)
             ErrorHandler->>CommunicationHandler: sendResponse(error)
         end
     end
     CommunicationHandler->>Transport: write response
+    Note over ResultTask,Transport: Responses may complete out of request order
 
 ```
 
@@ -286,12 +305,22 @@ classDiagram
     direction TB
     class AlgorithmPipe{
         <<singleton>>
-        - filters: ResultFilter[]
-        - getFilter(): ResultFilter
+        - resultPipe: ResultPipe
         - activationQueue: ActivationQueue
         + handle(data: string): void
         + executeHardware(data: string): AlgorithmResult
         + executeSoftware(data: string): AlgorithmResult
+    }
+
+    class ResultPipe{
+        <<singleton>>
+        - filters: ResultFilter[]
+        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
+        - getFilter(): ResultFilter
+    }
+
+    class ResultFilter{
+        + handle(hardwareData: list~string~, hardwareExecutionTime: double, softwareData: list~string~, softwareExecutionTime: double): void
     }
 
     class Scheduler {
@@ -340,6 +369,8 @@ classDiagram
 
     AlgorithmPipe --> AlgorithmMethodRequest : creates requests
     AlgorithmPipe --> Scheduler : submits requests
+    AlgorithmPipe --> ResultPipe : passes completed results
+    ResultPipe --> ResultFilter : invokes
     Scheduler --> ActivationQueue : enqueues requests
 
     Scheduler --> ActivationQueue : retrieves requests

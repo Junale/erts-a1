@@ -12,7 +12,7 @@ public:
                 double softwareExecutionTime);
 
 private:
-    bool validate(const std::list<std::string>& data);
+    static void taskEntry(void* context);
 };
 
 #endif
