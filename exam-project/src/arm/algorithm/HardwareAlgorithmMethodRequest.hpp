@@ -3,7 +3,8 @@
 
 #include "../active_object/AlgorithmMethodRequest.hpp"
 
-class HardwareAlgorithmMethodRequest : public AlgorithmMethodRequest {
+class HardwareAlgorithmMethodRequest : public AlgorithmMethodRequest
+{
 public:
     using AlgorithmMethodRequest::AlgorithmMethodRequest;
 

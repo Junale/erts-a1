@@ -6,8 +6,9 @@ The architecture, class, and behaviour diagrams are in
 [docs/mermaid -diagrams.md](docs/mermaid%20-diagrams.md).
 
 ARM headers declare the classes; matching `.cpp` files contain their implementations.
-Start at `handleRequest()` in [CommunicationHandler.cpp](src/arm/communication/CommunicationHandler.cpp)
-to follow the pipeline. Stages call the next stage directly, without callbacks.
+Start at `receiveRequest()` in [CommunicationHandler.cpp](src/arm/communication/CommunicationHandler.cpp)
+to follow the pipeline. The handler forwards requests into the decoder pipe, and
+the result or error path calls it to send a response.
 
 The ARM source is grouped by responsibility, with headers beside their implementations:
 - `src/arm/communication`: request/response handling and error reporting.
@@ -23,12 +24,13 @@ builds, set `ERTS_FREERTOS_INCLUDE_DIRS` and `ERTS_FREERTOS_LIBRARIES` to the
 FreeRTOS/BSP paths and link inputs supplied by that BSP. Initial configuration
 also downloads cppcodec.
 
-The demo queues its initial request, creates the request and response tasks, and
-starts the FreeRTOS scheduler. The scheduler is expected to run on the Cortex-A9
-target; the host CMake compiler cannot validate the BSP integration.
-`CommunicationHandler::shutdown()` drains queued requests, stops the algorithm
-worker and both communication tasks, then returns; the demo runs them for the
-application lifetime.
+The demo creates a task for its sample request and starts the FreeRTOS scheduler.
+The communication handler does not create tasks or own queues; the algorithm
+active object remains responsible for scheduling algorithm work. The scheduler
+is expected to run on the Cortex-A9 target; the host CMake compiler cannot
+validate the BSP integration. `sendResponse()` currently writes to standard
+output; replace that transport operation with UART transmission when the
+hardware communication path is connected.
 
 The CMake test executables also require a running FreeRTOS scheduler and BSP.
 They are not runnable as ordinary desktop CTest programs.
@@ -48,9 +50,10 @@ frequent word, or an error if words tie. Stop it with Ctrl+C.
 
 The decoder pipe forwards to its filter, which decodes Base64, validates the
 text, and calls `AlgorithmPipe` directly. Decoder and result validation failures
-throw exceptions. `CommunicationHandler::handleRequest()` reports pipeline
-exceptions once through `ErrorHandler`. Integration tests use this same request
-path and read the response queue, without replacing pipeline stages with callbacks.
+throw exceptions. `CommunicationHandler::receiveRequest()` reports pipeline
+exceptions once through `ErrorHandler`. The result filter and error handler
+deliver responses through `CommunicationHandler::sendResponse()`. Integration
+tests use this same request path and capture its output.
 
 ## Algorithm execution
 
