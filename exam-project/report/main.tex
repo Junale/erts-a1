@@ -1,0 +1,50 @@
+\documentclass[11pt,a4paper,oneside]{report}
+% Load global formatting and packages
+\input{preamble}
+
+\begin{document}
+
+% -----------------------------------------------
+% FRONT MATTER
+% -----------------------------------------------
+\pagenumbering{roman}
+
+\input{frontmatter/titlepage}
+\input{sections/foreword}
+
+\tableofcontents
+% \listoffigures
+% \listoftables
+
+% Uncomment if needed
+% \input{frontmatter/acknowledgements}
+% \input{frontmatter/abbreviations}
+
+% -----------------------------------------------
+% MAIN REPORT
+% -----------------------------------------------
+\clearpage
+\pagenumbering{arabic}
+
+\include{sections/introduction}
+\include{sections/methodology}
+\include{sections/requirement_specification}
+\include{sections/architecture}
+\include{sections/design}
+\include{sections/realisation}
+\include{sections/discussion}
+\include{sections/conclusion}
+
+% -----------------------------------------------
+% REFERENCES
+% -----------------------------------------------
+\clearpage
+\nocite{erts-project-assignment}
+\printbibliography[heading=bibintoc,title={References}]
+
+% -----------------------------------------------
+% APPENDICES
+% -----------------------------------------------
+\clearpage
+
+\end{document}

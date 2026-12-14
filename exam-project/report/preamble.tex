@@ -1,0 +1,100 @@
+
+% ===============================================
+% PAGE LAYOUT
+% ===============================================
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% ===============================================
+% FONTS AND TYPOGRAPHY
+% ===============================================
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{titlesec}
+
+% Compact headings and reduced vertical spacing
+\titleclass{\chapter}{straight}
+\titleformat{\chapter}[hang]{\Large\bfseries}{\thechapter\quad}{0pt}{}
+\titlespacing*{\chapter}{0pt}{14pt}{6pt}
+\titleformat{\section}{\large\bfseries}{\thesection\quad}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection\quad}{0pt}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+% ===============================================
+% MATHEMATICS
+% ===============================================
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+
+% ===============================================
+% FIGURES AND TABLES
+% ===============================================
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{pdflscape}
+\usepackage{caption}
+\usepackage{subcaption}
+
+% ===============================================
+% REFERENCES AND CITATIONS
+% ===============================================
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{references.bib}
+
+% ===============================================
+% LINKS AND CROSS-REFERENCES
+% ===============================================
+\usepackage[table]{xcolor}
+\newcommand{\rowsep}{\arrayrulecolor{black!25}\specialrule{0.2pt}{1.5pt}{1.5pt}\arrayrulecolor{black}}
+\usepackage{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\author{Simon Møller (202204535)\\Mark Myrtoft Bøgelund (202206634)}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=blue,
+    urlcolor=blue,
+    pdftitle={The Enigma 2.0},
+    pdfauthor={Simon Møller, Mark Myrtoft Bøgelund}
+}
+
+% ===============================================
+% PARAGRAPH FORMATTING
+% ===============================================
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\usepackage{enumitem}
+\setlist{itemsep=1pt, parsep=0pt, topsep=2pt, partopsep=0pt}
+
+% ===============================================
+% HEADER AND FOOTER
+% ===============================================
+\usepackage{fancyhdr}
+
+\setlength{\headheight}{15pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small The Enigma 2.0}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% ===============================================
+% CUSTOM COMMANDS
+% ===============================================
+\newcommand{\university}{Aarhus University}
+\newcommand{\department}{ECE / Nat Tech}
