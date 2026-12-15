@@ -38,6 +38,7 @@ Synthesis was then run, producing the report shown in
     \label{fig:synthesis-report}
 \end{figure}
 
+\texttt{TODO: Summarize the synthesis summary in the figure above: what does the summary say about the HLS implementation?}
 
 \section{ZYBO board implementation}
 The IP core was exported and imported into a Vivado project. Vivado's Run
@@ -97,43 +98,53 @@ processing times, and \cref{fig:zybo-setup} shows the test setup.
 \section{Performance comparison}
 The processor timer measures the software word-frequency algorithm and the
 hardware interval from accelerator start to observed completion. The hardware
-interval includes memory accesses during execution, but excludes buffer
-preparation and cache maintenance. Both measurements exclude Base64 decoding
-and serial output.
+interval includes memory accesses during execution, but excludes buffer, Base64 decoding and serial output.
 
-The measurements below were collected with the earlier map-based software
-algorithm, before the software was changed to call the HLS C++ function. They
-therefore do not measure the performance of the current identical-algorithm
-implementation; new board measurements are needed.
-
-The measured speedup is the software time divided by the hardware time. To
-compare both implementations at the same relative clock speed, the 100 MHz
-hardware time is scaled to the processor's 650 MHz clock:
+The measured factor compares the software and hardware clock speeds: for the
+100 MHz hardware implementation it is
+\[
+    \text{Factor} = \frac{t_{\mathrm{sw}}}{t_{\mathrm{hw,100}}},
+\]
+where a value of 1.0 would mean equal throughput. To compare both
+implementations at the same relative clock speed, the hardware time is scaled
+from 100 MHz to the processor's 650 MHz clock:
 \[
     t_{\mathrm{hw,650}} = t_{\mathrm{hw,100}}
     \frac{100}{650},
     \qquad
-    \text{Normalised speedup} = \frac{t_{\mathrm{sw}}}{t_{\mathrm{hw,650}}}.
+    \text{Normalized factor} =
+    \frac{t_{\mathrm{sw}}}{t_{\mathrm{hw,650}}}.
 \]
 
 \begin{table}[H]
     \centering
-    \begin{tabular}{lrrrr}
+    \caption{Measured execution times and hardware performance factors.}
+    \label{tab:performance-comparison}
+    \begin{tabular}{c c c c c c c}
         \toprule
-        Request & Software (ms) & Hardware (ms) & Measured     & Normalised   \\
+        Id & Word count & Software (ms) & Hardware (ms) & Normalized hardware (ms) & Factor & Normalized factor \\
         \midrule
-        1       & 0.029163      & 0.046055      & $0.63\times$ & $4.12\times$ \\
-        2       & 0.083372      & 0.079785      & $1.04\times$ & $6.79\times$ \\
-        3       & 0.104351      & 0.095831      & $1.09\times$ & $7.08\times$ \\
+        1  & 3          & 0,008006      & 0,045791      & 0,007045                 & 17,5\% & 113,7\%           \\
+        2  & 11         & 0,026172      & 0,079498      & 0,012230                 & 32,9\% & 214,0\%           \\
+        3  & 17         & 0,047505      & 0,095409      & 0,014678                 & 49,8\% & 323,6\%           \\
         \bottomrule
     \end{tabular}
-    \caption{Measured execution times and hardware speedups.}
-    \label{tab:performance-comparison}
 \end{table}
 
-Hardware is measured at $0.63\times$, $1.04\times$ and $1.09\times$ the
-software speed for the three requests. At the same relative clock speed, the
-estimated hardware speedups are $4.12\times$, $6.79\times$ and $7.08\times$.
+At 100 MHz, the measured hardware factor is $17.5\%$, $32.9\%$ and $49.8\%$
+of software throughput for the three requests. Scaling only the hardware clock
+to 650 MHz gives estimated normalized factors of $113.7\%$, $214.0\%$ and
+$323.6\%$, respectively, equivalent to $1.137\times$, $2.140\times$ and
+$3.236\times$ the software execution speed.
 These estimates assume the entire hardware interval scales with the clock. They
 are not measurements at 650 MHz, and memory access and processor polling may
 not scale accordingly.
+
+A plot was created with trend lines for the measured and normalized speedups, shown in \cref{fig:speedup-plot}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.65\textheight,keepaspectratio]{figures/speedup_plot.png}
+    \caption{Measured and normalized speedups for the three requests.}
+    \label{fig:speedup-plot}
+\end{figure}
