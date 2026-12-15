@@ -12,47 +12,48 @@ pipes. This allows for concurrent processing and modular error handling,
 ensuring that each stage can operate independently and report issues as they
 arise.
 
-The following sections describe the system architecture from different
-perspectives, including component structure, software and process view,
-deployment, and an alternative architecture for comparison.
+The following sections present the hardware deployment, the abstract structure
+and behaviour, and a software-only alternative for comparison.
 
-\section{System architecture}
-The component diagram shows the processing pipeline and its error-reporting
-path.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\textwidth,height=0.65\textheight,keepaspectratio]{diagrams/architecture-structure.pdf}
-    \caption{Structural component diagram.}
-    \label{fig:architecture-components}
-\end{figure}
-\newpage
-\section{Software and process view}
-The activity diagram summarizes request processing and its main failure cases.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/architecture-behaviour.pdf}
-    \caption{Secret-message processing activity.}
-    \label{fig:architecture-activity}
-\end{figure}
-\newpage
 \section{Deployment view}
-Since the most frequent word algorithm is the core computational component,
-this is what will be hardware-accellerated, while other components will remain
-on the ARM processor. The deployment diagram illustrates this arrangement.
+The deployment diagram shows the hardware/software split. The most frequent
+word algorithm is hardware-accelerated, while the other components remain on
+the ARM processor.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/hardware-deployment.pdf}
+    \includegraphics[width=\textwidth,height=0.45\textheight,keepaspectratio]{diagrams/hardware-deployment.pdf}
     \caption{Hardware-accelerated deployment.}
     \label{fig:deployment-hardware}
 \end{figure}
+
+\newpage
+\section{System architecture}
+Abstracting away the platform, the component diagram shows how processing
+stages and error handling interact. The activity diagram shows the path from
+decoding to the result, including errors.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.56\textwidth}
+        \vspace{0pt}
+        \centering
+        \includegraphics[width=\linewidth,height=0.65\textheight,keepaspectratio]{diagrams/architecture-structure.pdf}
+        \caption{Structural component diagram.}
+        \label{fig:architecture-components}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.41\textwidth}
+        \vspace{0pt}
+        \centering
+        \includegraphics[width=\linewidth,height=0.65\textheight,keepaspectratio]{diagrams/architecture-behaviour.pdf}
+        \caption{Secret-message processing activity.}
+        \label{fig:architecture-activity}
+    \end{minipage}
+\end{figure}
 \newpage
 \section{Alternative SoPC architecture}
-The software-only alternative places the algorithm on the ARM processor with
-the other components, providing a simpler, non-hardware-accelerated solution as
-an alternative architecture for comparison.
+For comparison with the hardware-accelerated deployment, the software-only
+alternative places the algorithm on the ARM processor with the other components.
 
 \begin{figure}[H]
     \centering
