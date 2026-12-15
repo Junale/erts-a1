@@ -38,12 +38,9 @@ classDiagram
     }
 
     class HardwareAlgorithmMethodRequest {
+        - buffers() AlgorithmBuffers
+        - runAlgorithm(buffers: AlgorithmBuffers&, length: int, elapsedCounts: XTime&) bool
         + HardwareAlgorithmMethodRequest(data: string, requestId: int)
-        + execute() void
-    }
-    class SoftwareAlgorithmMethodRequest {
-        + SoftwareAlgorithmMethodRequest(data: string, requestId: int)
-        + execute() void
     }
 
 
@@ -65,5 +62,4 @@ classDiagram
     Base64DecoderFilter --> ErrorHandler : reports decoding errors
     ResultFilter --> ErrorHandler : reports invalid results
     HardwareAlgorithmMethodRequest --> ErrorHandler : reports execution errors
-    SoftwareAlgorithmMethodRequest --> ErrorHandler : reports execution errors
     ErrorHandler --> CommunicationHandler : sends error response

@@ -62,26 +62,27 @@ classDiagram
         - data_: string
         - requestId_: int
         - executionType_: string
-        - executionTime_: double
-        # data() string
         # requestId() int
-        # executionType() string
-        # executionTime() double
-        # setExecutionTime(executionTime: double) void
-        # getResultPipe() ResultPipe
+        # buffers() AlgorithmBuffers*
+        # runAlgorithm(buffers: AlgorithmBuffers&, length: int, elapsedCounts: XTime&) bool*
         + AlgorithmMethodRequest(data: string, requestId: int, executionType: string)
         + ~AlgorithmMethodRequest()
-        + execute() void*
+        + execute() void
     }
 
     class SoftwareAlgorithmMethodRequest {
+        - buffers() AlgorithmBuffers
+        - runAlgorithm(buffers: AlgorithmBuffers&, length: int, elapsedCounts: XTime&) bool
+        - is_separator(c: char) bool
+        - same_word(a: const char[], b: const char[]) bool
+        - word_frequency_simple(text: const char[], length: int, best_words: char[][], winner_count: int*, best_count: int*) void
         + SoftwareAlgorithmMethodRequest(data: string, requestId: int)
-        + execute() void
     }
 
     class HardwareAlgorithmMethodRequest {
+        - buffers() AlgorithmBuffers
+        - runAlgorithm(buffers: AlgorithmBuffers&, length: int, elapsedCounts: XTime&) bool
         + HardwareAlgorithmMethodRequest(data: string, requestId: int)
-        + execute() void
     }
 
     AlgorithmMethodRequest <|-- SoftwareAlgorithmMethodRequest
