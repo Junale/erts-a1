@@ -9,11 +9,11 @@ to ensure proper engineering workflows were utilized. This aims to reduce error
 and, in extension, time consumption of the project. The phases are as follows:
 
 \begin{enumerate}
-    \item \textbf{Project specification:} The project was specified on an abstract level in order to clarify the the goal.
-    \item \textbf{Requirement specification:} The goal was detailed giving a better common understanding of the project.
-    \item \textbf{Architecture:} The initial foundation of how the project was to be realized.
-    \item \textbf{Design:} The detailed specification of the what was to be realized:
-    \item \textbf{Realization:} The actual realization process documented.
+    \item \textbf{Project specification:} The goal and scope were clarified at an abstract level using a domain model.
+    \item \textbf{Requirement specification:} The goal was detailed as functional and non-functional requirements.
+    \item \textbf{Architecture:} The system structure, behavior and hardware/software deployments were specified.
+    \item \textbf{Design:} The architecture was refined into a detailed design of components and interactions.
+    \item \textbf{Realization:} The hardware and software were implemented and tested.
     \item \textbf{Discussion:} The strengths, weaknesses and possible improvements of the project was reflected upon.
 \end{enumerate}
 
@@ -23,24 +23,21 @@ catch errors in logic or feasibility early on in the project to reduce time
 spent mitigations/refactoring of errors.
 
 \section{Pre-realization: Modeling}
-The project utilizes UML diagrams to visualize the proposed solution. This aims
-to aid in understanding of the project but also to clarify potential logical
-errors in the pre-realization phases of the project.
+The project utilizes UML diagrams without a specialized profile to visualize
+the proposed solution to aid in understanding of the project but also to
+clarify potential logical errors in the pre-realization phases of the project.
 
 UML was chosen for it's industry standardization and wide adoption in the
-software engineering community. This allows for a common understanding of the
-diagrams and their semantics and herby allows for a more efficient
-communication of the proposed solution.
-
-From the UML standard the utilized diagrams are:
-
+software engineering community, providing common understanding of the diagrams
+and their semantics, enabling efficient communication of the proposed solution.
+Used diagrams are:
 \begin{itemize}
     \item \textbf{Use Case Diagram:} Used in the Requirement phase to give context to the actors usage of the system.
-    \item \textbf{Component Diagram:} Used an abstract structural diagram.
-    \item \textbf{Activity Diagram:} Used as a behavioral diagram.
-    \item \textbf{Deployment Diagram:} Used as part in the Software/Hardware co-design process, since it is useful to correlate the two.
-    \item \textbf{Class Diagram:} Used as a detailed structural diagram.
-    \item \textbf{Sequence Diagram:} Used as a detailed interaction diagram.
+    \item \textbf{Component Diagram:} Used in architecture as an abstract structural diagram.
+    \item \textbf{Activity Diagram:} Used in architecture as a behavioral diagram.
+    \item \textbf{Deployment Diagram:} Used in architecture to compare the hardware-accelerated and software-only deployments, as well as hardware/software codesign.
+    \item \textbf{Class Diagram:} Used for the domain model in project specification and as a detailed structural diagram in design.
+    \item \textbf{Sequence Diagram:} Used in design as a detailed interaction diagram.
 \end{itemize}
 
 \section{Realization}
@@ -57,7 +54,11 @@ problems. Next the PSoC design in order to get concrete interfaces to the
 Hardware accelerated components (SecretAlgorithm). Lastly the software to
 complete the realization.
 
+The synthesis report and board tests are used to assess the hardware
+implementation and compare its performance with software.
+
 \section{Modeling tool and rationale}
 
 In order to create the UML diagrams the code-to-diagram tool Mermaid was
-utilized. Mermaid was chosen for the developer friendly workflow.
+utilized. Mermaid was chosen for the developer friendly workflow, although some
+diagrams adapt UML notation to the tool's capabilities.
