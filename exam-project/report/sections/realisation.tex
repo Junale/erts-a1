@@ -38,7 +38,7 @@ Synthesis was then run, producing the report shown in
     \label{fig:synthesis-report}
 \end{figure}
 
-\texttt{TODO: Summarize the synthesis summary in the figure above: what does the summary say about the HLS implementation?}
+The synthesis report targets the Zynq XC7Z010 device and estimates an clock period of 8.75~ns, below the 10~ns target. The latency and interval are reported as unknown, and no loop type is identified in the summary. The implementation uses 4 of 120 BRAM blocks (3.3\%), no DSP48E blocks, 7,908 of 35,200 flip-flops (22.5\%), and 4,362 of 17,600 LUTs (24.8\%). It is therefore dominated by LUT and flip-flop usage, while remaining within the available resources of the target device.
 
 \section{ZYBO board implementation}
 The IP core was exported and imported into a Vivado project. Vivado's Run
