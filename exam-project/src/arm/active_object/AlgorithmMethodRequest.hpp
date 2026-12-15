@@ -1,10 +1,13 @@
 #ifndef ERTS_EXAM_ALGORITHM_METHOD_REQUEST_HPP
 #define ERTS_EXAM_ALGORITHM_METHOD_REQUEST_HPP
 
-#include "../../hls/hls_simple.hpp"
 #include "xtime_l.h"
 
 #include <string>
+
+static const int simpleMaxText = 256;
+static const int simpleMaxWords = 128;
+static const int simpleWordSize = 17;
 
 struct AlgorithmBuffers
 {
