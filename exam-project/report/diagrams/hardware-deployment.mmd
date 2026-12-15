@@ -1,0 +1,30 @@
+---
+    title: Hardware-Accelerated Deployment Diagram
+    config:
+        flowchart:
+            curve: linear
+---
+flowchart LR
+    PC["PC (device)"]
+
+    subgraph ZYBO["ZYBO (device)"]
+        direction LR
+
+        subgraph FPGA["FPGA (programmable logic)"]
+            direction TB
+            SecretAlgorithm["SecretAlgorithm (component)"]
+        end
+
+        subgraph ARM["ARM (processor)"]
+            direction TB
+            CommunicationHandler["CommunicationHandler (component)"]
+            Base64Decoder["Decoder (component)"]
+            ResultHandler["ResultHandler (component)"]
+            ErrorHandler["ErrorHandler (component)"]
+            CommunicationHandler ~~~ Base64Decoder ~~~ ResultHandler ~~~ ErrorHandler
+        end
+
+        FPGA -->|Memory bus| ARM
+    end
+
+    PC ---|Serial USB| ZYBO

@@ -1,0 +1,69 @@
+---
+    title: Error Handling Class Diagram
+    config:
+        class:
+            hideEmptyMembersBox: true
+---
+classDiagram
+    direction LR
+    class CommunicationHandler {
+        <<singleton>>
+        - requestId_: atomic~int~
+        - CommunicationHandler()
+        - ~CommunicationHandler()
+        - getRequestId() int
+        - requestTaskEntry(context: void*) void$
+        + instance() CommunicationHandler$
+        + receiveRequest(data: string): void
+        + sendResponse(data: string): void
+    }
+    class ErrorHandler {
+        <<singleton>>
+        - ErrorHandler()
+        + instance() ErrorHandler$
+        + report(error: string): void
+    }
+
+    class Base64DecoderFilter {
+        - maxTextLength_: size_t$
+        - maxWordLength_: size_t$
+        - maxEncodedLength_: size_t$
+        - base64Decode(data: string, decoded: string, requestId: int) bool
+        - validate(decodedData: string) bool
+        + handle(data: string, requestId: int): void
+    }
+
+    class ResultFilter {
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
+    }
+
+    class HardwareAlgorithmMethodRequest {
+        + HardwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
+    }
+    class SoftwareAlgorithmMethodRequest {
+        + SoftwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
+    }
+
+
+    class ActivationQueue {
+        - requests_: QueueHandle_t
+        - mutex_: SemaphoreHandle_t
+        - closed_: bool
+        - stopSignalSent_: bool
+        + ActivationQueue()
+        + ~ActivationQueue()
+        + enqueue(request: unique_ptr~AlgorithmMethodRequest~) void
+        + dequeue() unique_ptr~AlgorithmMethodRequest~
+        + isEmpty() bool
+        + close() bool
+    }
+
+
+    ActivationQueue --> ErrorHandler : reports queue errors
+    Base64DecoderFilter --> ErrorHandler : reports decoding errors
+    ResultFilter --> ErrorHandler : reports invalid results
+    HardwareAlgorithmMethodRequest --> ErrorHandler : reports execution errors
+    SoftwareAlgorithmMethodRequest --> ErrorHandler : reports execution errors
+    ErrorHandler --> CommunicationHandler : sends error response

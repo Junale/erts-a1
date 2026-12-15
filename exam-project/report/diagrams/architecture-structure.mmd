@@ -1,0 +1,25 @@
+---
+    title: Architecture Structural Component Diagram
+    config:
+        class:
+            hideEmptyMembersBox: true
+---
+classDiagram
+    class CommunicationHandler
+    class ErrorHandler
+    class Decoder
+    class SecretAlgorithm
+    class ResultHandler
+
+    CommunicationHandler --> Decoder : sends encoded data to
+
+    Decoder --> SecretAlgorithm : sends decoded data to
+    SecretAlgorithm --> ResultHandler : sends algorithm results to
+
+    ResultHandler --> CommunicationHandler : sends result to
+
+    Decoder --> ErrorHandler : reports errors
+    SecretAlgorithm --> ErrorHandler : reports errors
+    ResultHandler --> ErrorHandler : reports errors
+
+    ErrorHandler --> CommunicationHandler : sends error to

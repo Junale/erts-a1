@@ -1,0 +1,97 @@
+---
+    title: Active Object Class Diagram
+    config:
+        class:
+            hideEmptyMembersBox: true
+---
+
+classDiagram
+    direction TB
+    class AlgorithmPipe{
+        <<singleton>>
+        - activationQueue_: ActivationQueue
+        - scheduler_: Scheduler
+        - AlgorithmPipe()
+        + instance() AlgorithmPipe$
+        + handle(data: string, requestId: int): void
+        + executeHardware(data: string, requestId: int): void
+        + executeSoftware(data: string, requestId: int): void
+        + scheduler() Scheduler
+    }
+
+    class ResultPipe{
+        <<singleton>>
+        - filters_: vector~ResultFilter~
+        - nextFilterIndex_: atomic~size_t~
+        - ResultPipe()
+        - getFilter(index: size_t) ResultFilter
+        - taskEntry(context: void*) void$
+        + instance() ResultPipe$
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
+    }
+
+
+
+    class Scheduler {
+        - activationQueue_: ActivationQueue
+        - worker_: TaskHandle_t
+        - completed_: SemaphoreHandle_t
+        - stopped_: bool
+        - workerEntry(context: void*) void$
+        + Scheduler(activationQueue: ActivationQueue&)
+        + ~Scheduler()
+        + enqueue(request: unique_ptr~AlgorithmMethodRequest~): void
+        + dispatch(): void
+    }
+
+    class ActivationQueue {
+        - requests_: QueueHandle_t
+        - mutex_: SemaphoreHandle_t
+        - closed_: bool
+        - stopSignalSent_: bool
+        + ActivationQueue()
+        + ~ActivationQueue()
+        + enqueue(request: unique_ptr~AlgorithmMethodRequest~): void
+        + dequeue() unique_ptr~AlgorithmMethodRequest~
+        + isEmpty() bool
+        + close() bool
+    }
+
+
+    class AlgorithmMethodRequest {
+        - data_: string
+        - requestId_: int
+        - executionType_: string
+        - executionTime_: double
+        # data() string
+        # requestId() int
+        # executionType() string
+        # executionTime() double
+        # setExecutionTime(executionTime: double) void
+        # getResultPipe() ResultPipe
+        + AlgorithmMethodRequest(data: string, requestId: int, executionType: string)
+        + ~AlgorithmMethodRequest()
+        + execute() void*
+    }
+
+    class SoftwareAlgorithmMethodRequest {
+        + SoftwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
+    }
+
+    class HardwareAlgorithmMethodRequest {
+        + HardwareAlgorithmMethodRequest(data: string, requestId: int)
+        + execute() void
+    }
+
+    AlgorithmMethodRequest <|-- SoftwareAlgorithmMethodRequest
+    AlgorithmMethodRequest <|-- HardwareAlgorithmMethodRequest
+
+    AlgorithmPipe --> SoftwareAlgorithmMethodRequest : creates requests
+    AlgorithmPipe --> HardwareAlgorithmMethodRequest : creates requests
+    AlgorithmPipe *-- ActivationQueue
+    AlgorithmPipe *-- Scheduler
+    AlgorithmMethodRequest --> ResultPipe : sends each completion
+    Scheduler --> ActivationQueue : enqueues and retrieves requests
+    Scheduler --> AlgorithmMethodRequest : executes requests
+    ActivationQueue *-- AlgorithmMethodRequest : stores

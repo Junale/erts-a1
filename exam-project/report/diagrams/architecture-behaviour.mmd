@@ -1,0 +1,11 @@
+---
+    title: Architecture Behavioral Activity Diagram
+---
+flowchart TB
+    A[Receive SecretMessage] --> B[Decode SecretMessage]
+    B --> C{Decoding Successful?}
+    C -->|No| F[Report Error]
+    C -->|Yes| G[Find Most Frequent Word]
+    G --> I{Is one word the most frequent?}
+    I -->|No| F[Report Error]
+    I -->|Yes| J[Report Most Frequent Word]
