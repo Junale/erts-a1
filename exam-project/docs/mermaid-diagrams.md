@@ -64,7 +64,7 @@ classDiagram
     Decoder --> ErrorHandler : reports errors
     SecretAlgorithm --> ErrorHandler : reports errors
     ResultHandler --> ErrorHandler : reports errors
-    
+
     ErrorHandler --> CommunicationHandler : sends error to
 ```
 
@@ -219,7 +219,7 @@ classDiagram
 
 ```mermaid
 ---
-    title: Asynchronous Design Class Diagram
+    title: Pipeline Design Class Diagram
     config:
         class:
             hideEmptyMembersBox: true
@@ -293,7 +293,7 @@ classDiagram
 
 ```mermaid
 ---
-    title: Asynchronous Design Sequence Diagram
+    title: Pipeline Design Sequence Diagram
 ---
 sequenceDiagram
     participant Main
@@ -406,7 +406,8 @@ classDiagram
     AlgorithmMethodRequest <|-- SoftwareAlgorithmMethodRequest
     AlgorithmMethodRequest <|-- HardwareAlgorithmMethodRequest
 
-    AlgorithmPipe --> AlgorithmMethodRequest : creates requests
+    AlgorithmPipe --> SoftwareAlgorithmMethodRequest : creates requests
+    AlgorithmPipe --> HardwareAlgorithmMethodRequest : creates requests
     AlgorithmPipe *-- ActivationQueue
     AlgorithmPipe *-- Scheduler
     AlgorithmMethodRequest --> ResultPipe : sends each completion
