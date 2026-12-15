@@ -1,6 +1,8 @@
 \chapter{Design}
-
-\section{Structural and behavioral design}
+To support concurrency, the Pipes and Filters and Active Object patterns are
+employed, so independent processing execution of computationally intensive
+tasks can happen asynchronously.
+\section{Pipes and filters}
 
 \begin{figure}[H]
     \centering
@@ -9,6 +11,10 @@
     \label{fig:pipes-filters-class}
 \end{figure}
 
+The corresponding sequence diagram follows a message through the pipeline. The
+request ID accompanies the message so results can be associated with the
+original request.
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{diagrams/pipes-filters-sequence.pdf}
@@ -16,19 +22,9 @@
     \label{fig:pipes-filters-sequence}
 \end{figure}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{diagrams/active-object-class.pdf}
-    \caption{Active object class diagram.}
-    \label{fig:active-object-class}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{diagrams/active-object-sequence.pdf}
-    \caption{Active object sequence diagram.}
-    \label{fig:active-object-sequence}
-\end{figure}
+Errors can arise during decoding, queuing, execution, or result handling. The
+error-handling diagram shows how these failures are reported through the error
+handler and returned by the communication handler.
 
 \begin{figure}[H]
     \centering
@@ -37,14 +33,37 @@
     \label{fig:error-handling-class}
 \end{figure}
 
-\section{Software design}
-\textit{TODO: Describe software components, interfaces, and responsibilities.}
+\section{Active object}
+The Active Object pattern separates algorithm execution from message
+processing. This allows other messages to progress while computation is queued
+or running, subject to available resources. It also abstracts the details of
+execution, allowing the rest of the system to interact with requests uniformly.
 
-\section{Design patterns}
-\textit{TODO: Identify and motivate the selected patterns.}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{diagrams/active-object-class.pdf}
+    \caption{Active object class diagram.}
+    \label{fig:active-object-class}
+\end{figure}
 
-\section{Two-Part Architecture Model}
-\textit{TODO: Describe its use, or explain why it is not relevant.}
+A common request interface lets the scheduler manage software and hardware
+execution consistently while keeping their implementations separate. Request
+IDs associate completed results with the original message.
 
-\section{Abstract OS package}
-\textit{TODO: Describe the abstract OS package and its ZYBO mapping.}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{diagrams/active-object-sequence.pdf}
+    \caption{Active object sequence diagram.}
+    \label{fig:active-object-sequence}
+\end{figure}
+
+\section{Design summary}
+The pipes and filters design allows the number of filter instances to be
+changed in the pipe implementations to suit the workload and available
+resources. Processing messages concurrently can improve throughput, although
+the gain depends on resource limits and bottlenecks.
+
+The Active Object request interface abstracts software and hardware execution
+from the scheduler. This makes their implementations easier to replace or
+extend, with corresponding changes to request creation, without redesigning the
+processing pipeline.
