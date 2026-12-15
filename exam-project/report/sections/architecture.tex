@@ -10,7 +10,7 @@ To achieve this, the solution will use a pipes and filters architecture, where
 each stage of processing is implemented as a separate filter connected by
 pipes. This allows for concurrent processing and modular error handling,
 ensuring that each stage can operate independently and report issues as they
-arise.
+arise. Further more the pipes and filters pattern reduces the interdependencies between components, since each component only needs to know who to pass its output to. This will allow for potential future additions to the processing stages without requiring significant changes to the existing components.
 
 The following sections present the hardware deployment, the abstract structure
 and behaviour, and a software-only alternative for comparison.
