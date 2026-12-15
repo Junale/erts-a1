@@ -16,8 +16,7 @@ The following sections present the hardware deployment, the abstract structure
 and behaviour, and a software-only alternative for comparison.
 
 \section{Deployment view}
-The deployment diagram shows the hardware/software split. The most frequent
-word algorithm is hardware-accelerated, while the other components remain on
+The deployment diagram shows the hardware/software split. The SecretAlgorithm is hardware-accelerated, while the other components remain on
 the ARM processor.
 
 \begin{figure}[H]
@@ -29,8 +28,8 @@ the ARM processor.
 
 \newpage
 \section{System architecture}
-Abstracting away the platform, the component diagram shows how processing
-stages and error handling interact. The activity diagram shows the path from
+Abstracting away the platform, the component diagram shows how the different communication, processing and error handling
+components interact. The activity diagram shows the behavior of the overall system, specifically the path from
 decoding to the result, including errors.
 
 \begin{figure}[H]
@@ -53,7 +52,7 @@ decoding to the result, including errors.
 \newpage
 \section{Alternative SoPC architecture}
 For comparison with the hardware-accelerated deployment, the software-only
-alternative places the algorithm on the ARM processor with the other components.
+alternative deploys the algorithm on the ARM processor with the other components.
 
 \begin{figure}[H]
     \centering
