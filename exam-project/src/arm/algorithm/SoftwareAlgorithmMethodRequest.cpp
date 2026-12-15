@@ -1,15 +1,22 @@
 #include "./SoftwareAlgorithmMethodRequest.hpp"
 
 #include "../communication/ErrorHandler.hpp"
+#include "../../hls/hls_simple.hpp"
 
 #include "xtime_l.h"
 
 #include <cstring>
 #include <exception>
 #include <list>
-#include <map>
 #include <string>
 #include <utility>
+
+namespace
+{
+    // Static buffers keep large arrays off the FreeRTOS worker task stack.
+    static char inputBuffer[simpleMaxText];
+    static char outputBuffer[simpleMaxWords][simpleWordSize];
+}
 
 SoftwareAlgorithmMethodRequest::SoftwareAlgorithmMethodRequest(
     std::string data, int requestId)
@@ -29,44 +36,41 @@ void SoftwareAlgorithmMethodRequest::execute()
 
     try
     {
+        if (data().size() > static_cast<std::size_t>(simpleMaxText))
+        {
+            reportError("Input exceeds maximum text length");
+            return;
+        }
+
+        std::memset(inputBuffer, 0, sizeof(inputBuffer));
+        std::memset(outputBuffer, 0, sizeof(outputBuffer));
+        std::memcpy(inputBuffer, data().data(), data().size());
+
+        int winnerCount = 0;
+        int bestCount = 0;
+
         XTime start;
         XTime_GetTime(&start);
-        const char* separators = " \n\t\r,.!?;:()\"'";
-        std::map<std::string, int> counts;
-        std::string currentWord;
-        // A trailing separator flushes the last word.
-        for (char c : data() + ' ') {
-            if (std::strchr(separators, c) != nullptr) {
-                if (!currentWord.empty()) {
-                    ++counts[currentWord];
-                    currentWord.clear();
-                }
-            } else {
-                if (c >= 'A' && c <= 'Z') {
-                    c = static_cast<char>(c + ('a' - 'A'));
-                }
-                currentWord += c;
-            }
-        }
-
-        int maximum = 0;
-        std::list<std::string> winners;
-        for (std::map<std::string, int>::const_iterator entry = counts.begin();
-             entry != counts.end(); ++entry) {
-            if (entry->second > maximum) {
-                maximum = entry->second;
-                winners.clear();
-            }
-            if (entry->second == maximum) {
-                winners.push_back(entry->first);
-            }
-        }
-
+        word_frequency_simple(inputBuffer, static_cast<int>(data().size()),
+                              outputBuffer, &winnerCount, &bestCount);
         XTime end;
         XTime_GetTime(&end);
+
         const XTime elapsedCounts = end - start;
         setExecutionTime(
             static_cast<double>(elapsedCounts) * 1000.0 / COUNTS_PER_SECOND);
+
+        std::list<std::string> winners;
+        for (int i = 0; i < winnerCount; ++i)
+        {
+            int length = 0;
+            while (length < simpleWordSize && outputBuffer[i][length] != '\0')
+            {
+                ++length;
+            }
+            winners.push_back(std::string(outputBuffer[i], length));
+        }
+
         getResultPipe().handle(winners, executionTime(), requestId(),
                                executionType());
     }

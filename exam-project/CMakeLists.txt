@@ -29,6 +29,7 @@ add_library(secret_message STATIC
     src/arm/decoder/Base64DecoderPipe.cpp
     src/arm/result/ResultFilter.cpp
     src/arm/result/ResultPipe.cpp
+    src/hls/hls_simple.cpp
 )
 target_include_directories(secret_message SYSTEM PUBLIC "${cppcodec_SOURCE_DIR}")
 if(ERTS_FREERTOS_INCLUDE_DIRS)
@@ -51,7 +52,7 @@ if(BUILD_TESTING)
     set_target_properties(pipeline_validation PROPERTIES CXX_EXTENSIONS OFF)
     add_test(NAME pipeline_validation COMMAND pipeline_validation)
 
-    add_executable(active_object tests/active_object.cpp src/hls/hls_simple.cpp)
+    add_executable(active_object tests/active_object.cpp)
     target_link_libraries(active_object PRIVATE secret_message)
     set_target_properties(active_object PROPERTIES CXX_EXTENSIONS OFF)
     add_test(NAME active_object COMMAND active_object)

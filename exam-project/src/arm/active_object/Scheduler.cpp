@@ -12,7 +12,7 @@ Scheduler::Scheduler(ActivationQueue &activationQueue)
     {
         return;
     }
-    if (xTaskCreate(&Scheduler::workerEntry, "algorithm", configMINIMAL_STACK_SIZE * 4,
+    if (xTaskCreate(&Scheduler::workerEntry, "algorithm", configMINIMAL_STACK_SIZE * 8,
                     this, tskIDLE_PRIORITY + 1, &worker_) != pdPASS)
     {
         vSemaphoreDelete(completed_);
