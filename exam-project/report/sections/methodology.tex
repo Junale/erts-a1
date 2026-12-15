@@ -2,36 +2,45 @@
 This chapter will describe the methodology used in the project composed by: the process, the modeling methodology and the tools used along with the rationale for the choices.
 
 \section{Process}
-\textit{TODO: Describe the project phases from project specification through
-    implementation and evaluation. Introduction and methodology definition are
-    report preliminaries, not process phases.}
 The process of the project was clearly specified early in the project in order to ensure proper engineering workflows were utilized. This aims to reduce error and in extension time consumption of the project. The phases are as follows:
 
-\begin{itemize}
+\begin{enumerate}
     \item \textbf{Project specification:} The project was specified on an abstract level in order to clarify the the goal.
     \item \textbf{Requirement specification:} The goal was detailed giving a better common understanding of the project.
     \item \textbf{Architecture:} The initial foundation of how the project was to be realized.
     \item \textbf{Design:} The detailed specification of the what was to be realized:
     \item \textbf{Realization:} The actual realization process documented.
     \item \textbf{Discussion:} The strengths, weaknesses and possible improvements of the project was reflected upon.
-\end{itemize}
+\end{enumerate}
 
 This process implements a top-down approach to realizing the project and allows for a gradual increase of fidelity in each phase of the project. This amis to catch errors in logic or feasibility early on in the project to reduce time consumptions of potential mitigations/refactoring of errors.
 
-\section{UML diagrams}
-\textit{TODO: Map domain, use-case, component, activity, deployment, class,
-    sequence, and flowchart diagrams to the relevant phases.}
-
+\section{Pre-realization: Modeling}
 The project utilizes UML diagrams to visualize the proposed solution. This aims to aid in understanding of the project but also to clarify potential logical errors in the pre-realization phases of the project.
 
 UML was chosen for it's industry standardization and wide adoption in the software engineering community. This allows for a common understanding of the diagrams and their semantics and herby allows for a more efficient communication of the proposed solution.
 
 From the UML standard the utilized diagrams are:
 
-\begin{figure}
+\begin{itemize}
+    \item \textbf{Use Case Diagram:} Used in the Requirement phase to give context to the actors usage of the system.
+    \item \textbf{Component Diagram:} Used an abstract structural diagram.
+    \item \textbf{Activity Diagram:} Used as a behavioral diagram.
+    \item \textbf{Deployment Diagram:} Used as part in the Software/Hardware co-design process, since it is useful to correlate the two.
+    \item \textbf{Class Diagram:} Used as a detailed structural diagram.
+    \item \textbf{Sequence Diagram:} Used as a detailed interaction diagram.
+\end{itemize}
 
-\end{figure}
+\section{Realization}
+The realization is broken down into 3 sub-phases:
+\begin{enumerate}
+    \item Realization of the HLS IP-core
+    \item Realization of the PSoC/FPGA design
+    \item Realization of the Software
+\end{enumerate}
+
+This is a Bottom-Up approach where the most critical component, the HLS IP-core, was created first in order to quickly encounter possible feasibility problems. Next the PSoC design in order to get concrete interfaces to the Hardware accelerated components (SecretAlgorithm). Lastly the software to complete the realization.
 
 \section{Modeling tool and rationale}
-\textit{TODO: State the UML/SysML approach, Mermaid/tool version, profiles,
-    limitations, and literature used.}
+
+In order to create the UML diagrams the code-to-diagram tool Mermaid was utilized. Mermaid was chosen for the developer friendly workflow.
