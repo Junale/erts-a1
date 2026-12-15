@@ -1,35 +1,127 @@
 \chapter{Realisation}
 
-\section{Implementation}
+\section{Setup}
+First, the HLS implementation and its test bench were created and added to a
+Vivado HLS project. Synthesis was then run, producing the report shown in
+\cref{fig:synthesis-report}.
 
-\subsection{HLS IP core and test bench}
-\textit{TODO: Describe the HLS function, language, abstraction level, and test
-bench.}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.65\textheight,keepaspectratio]{figures/synthesis_report.png}
+    \caption{Vivado HLS synthesis report.}
+    \label{fig:synthesis-report}
+\end{figure}
 
-\subsection{Software-only system}
-\textit{TODO: Describe the software implementation and integration.}
+The IP core was exported and imported into a Vivado project. Vivado's Run
+Connection Automation tool was used to connect it to the processor and provide
+a path for its output, resulting in the block design in
+\cref{fig:hardware-design}.
 
-\subsection{System using the HLS IP core}
-\textit{TODO: Describe HLS IP integration and the ZYBO implementation.}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.65\textheight,keepaspectratio]{figures/hardware_design.png}
+    \caption{Vivado block design with the HLS IP core.}
+    \label{fig:hardware-design}
+\end{figure}
 
-\section{Test}
+An HDL wrapper was then created for the block design, the bitstream was
+generated, and the hardware was exported. The project was set up in the Xilinx
+SDK and connected to the ZYBO over a serial connection.
 
-\subsection{Test strategy}
-\textit{TODO: Describe test levels, inputs, and acceptance criteria.}
+\section{Hardware implementation}
+The HLS implementation, \texttt{word\_frequency\_simple}, splits the decoded
+text into words and converts ASCII uppercase letters to lowercase. It uses
+fixed-size buffers for up to 256 characters and 128 words, with at most 16
+characters per word. The input is validated before reaching the accelerator.
 
-\subsection{Functional and integration tests}
-\textit{TODO: Report software, HLS simulation, and system integration tests.}
+The algorithm counts occurrences by comparing each word with every other word.
+The following excerpt also detects repeated occurrences so that each winning
+word is returned only once:
 
-\subsection{Performance measurement method}
-\textit{TODO: Define benchmark inputs and comparable timing boundaries.}
+\begin{verbatim}
+for (int j = 0; j < word_count; ++j)
+{
+    if (same_word(words[i], words[j]))
+    {
+        ++count;
+        if (j < i)
+        {
+            first_occurrence = false;
+        }
+    }
+}
+\end{verbatim}
 
-\section{Results}
+The function returns the most frequent words and their frequency. Its HLS
+interfaces use AXI for memory access and AXI-Lite for control.
 
-\subsection{Software performance}
-\textit{TODO: Report software results with measurement conditions and units.}
+\section{Software implementation}
+The C++ software uses FreeRTOS tasks as threads for the processing stages. The
+decoder and result pipes each contain three filter instances. When a request
+reaches either pipe, an instance is selected in turn and \texttt{xTaskCreate}
+starts a task to run it. Each task deletes itself after processing its request.
+The number of filter instances does not limit the number of tasks that may be
+created.
 
-\subsection{HLS and hardware performance}
-\textit{TODO: Report HLS estimates and board results separately.}
+Software and hardware algorithm requests are placed in an activation queue and
+executed sequentially by a separate scheduler task. This separates message
+processing from algorithm execution. Request IDs associate results with their
+messages, and a mutex protects response output.
 
-\subsection{Comparison}
-\textit{TODO: Compare software and hardware results against requirements.}
+\section{Board testing and results}
+The program was run with several different strings to check that it produced
+the expected SecretCodes. \Cref{fig:sdk-results} shows the results and
+processing times, and \cref{fig:zybo-setup} shows the test setup.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.65\textheight,keepaspectratio]{figures/sdk_screenshot.png}
+    \caption{SDK output for the software and hardware implementations.}
+    \label{fig:sdk-results}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth,height=0.6\textheight,keepaspectratio]{figures/setup-with-zybo.jpg}
+    \caption{ZYBO board and SDK test setup.}
+    \label{fig:zybo-setup}
+\end{figure}
+
+\section{Performance comparison}
+The processor timer measures the software word-frequency algorithm and the
+hardware interval from accelerator start to observed completion. The hardware
+interval includes memory accesses during execution, but excludes buffer
+preparation and cache maintenance. Both measurements exclude Base64 decoding
+and serial output.
+
+The measured speedup is the software time divided by the hardware time. To
+compare both implementations at the same relative clock speed, the 100 MHz
+hardware time is scaled to the processor's 650 MHz clock:
+\[
+    t_{\mathrm{hw,650}} = t_{\mathrm{hw,100}}
+    \frac{100}{650},
+    \qquad
+    \text{Normalised speedup} = \frac{t_{\mathrm{sw}}}{t_{\mathrm{hw,650}}}.
+\]
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrrr}
+        \toprule
+        Request & Software (ms) & Hardware (ms) & Measured     & Normalised   \\
+        \midrule
+        1       & 0.029163      & 0.046055      & $0.63\times$ & $4.12\times$ \\
+        2       & 0.083372      & 0.079785      & $1.04\times$ & $6.79\times$ \\
+        3       & 0.104351      & 0.095831      & $1.09\times$ & $7.08\times$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Measured execution times and hardware speedups.}
+    \label{tab:performance-comparison}
+\end{table}
+
+Hardware is measured at $0.63\times$, $1.04\times$ and $1.09\times$ the
+software speed for the three requests. At the same relative clock speed, the
+estimated hardware speedups are $4.12\times$, $6.79\times$ and $7.08\times$.
+These estimates assume the entire hardware interval scales with the clock. They
+are not measurements at 650 MHz, and memory access and processor polling may
+not scale accordingly.
