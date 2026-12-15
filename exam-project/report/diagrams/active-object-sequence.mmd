@@ -3,20 +3,30 @@
 ---
 sequenceDiagram
     participant AlgorithmPipe
-    participant SoftwareAlgorithmMethodRequest
-    participant HardwareAlgorithmMethodRequest
-    participant ActivationQueue
     participant Scheduler
-    participant AlgorithmMethodRequest
+    participant ActivationQueue
+    participant Request as request: AlgorithmMethodRequest
     participant ResultPipe
 
-    AlgorithmPipe->>SoftwareAlgorithmMethodRequest: create(data, requestId)
-    SoftwareAlgorithmMethodRequest-->>AlgorithmPipe: return software_request
-    AlgorithmPipe->>HardwareAlgorithmMethodRequest: create(data, requestId)
-    HardwareAlgorithmMethodRequest-->>AlgorithmPipe: return hardware_request
-    AlgorithmPipe->>Scheduler: enqueue(software_request)
-    AlgorithmPipe->>Scheduler: enqueue(hardware_request)
-    Scheduler->>ActivationQueue: dequeue()
-    ActivationQueue-->>Scheduler: request
-    Scheduler->>AlgorithmMethodRequest: execute()
-    AlgorithmMethodRequest->>ResultPipe: handle(result, time, request ID, type)
+    Note over AlgorithmPipe,Scheduler: One possible order.<br/>Dispatch may begin earlier.
+    AlgorithmPipe->>AlgorithmPipe: Create hardware request
+    AlgorithmPipe->>Scheduler: enqueue(hardware request)
+    Scheduler->>ActivationQueue: enqueue(hardware request)
+    AlgorithmPipe->>AlgorithmPipe: Create software request
+    AlgorithmPipe->>Scheduler: enqueue(software request)
+    Scheduler->>ActivationQueue: enqueue(software request)
+
+    loop For each queued request
+        Scheduler->>ActivationQueue: dequeue()
+        ActivationQueue-->>Scheduler: request
+        Note over Request: Hardware or software object
+        Scheduler->>Request: execute()
+        Note over Request: Inherited implementation calls<br/>the concrete overrides
+        Request->>Request: buffers()
+        opt Buffer available
+            Request->>Request: runAlgorithm(buffers, length, elapsedCounts)
+            opt Algorithm succeeds
+                Request->>ResultPipe: handle(words, executionTime, requestId, executionType)
+            end
+        end
+    end

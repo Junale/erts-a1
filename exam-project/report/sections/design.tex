@@ -1,18 +1,38 @@
 \chapter{Design}
-To support concurrency, the Pipes and Filters design pattern is employed, so independent processing execution of computationally intensive
-tasks can happen in parallel.
-This allows for modular error handling, ensuring that each stage can operate independently and report issues as they arise. Further more the pipes and filters pattern reduces the interdependencies between components, since each component only needs to know who to pass its output to. This will allow for potential future additions to the processing stages without requiring significant changes to the existing components.
+To support concurrency, the Pipes and Filters design pattern is employed, so
+independent processing execution of computationally intensive tasks can happen
+in parallel. This allows for modular error handling, ensuring that each stage
+can operate independently and report issues as they arise. Further more the
+pipes and filters pattern reduces the interdependencies between components,
+since each component only needs to know who to pass its output to. This will
+allow for potential future additions to the processing stages without requiring
+significant changes to the existing components.
 
-Further more the project uses a single hardware-accelerated algorithm implementation, which is accessed through a common interface. This introduces a concurrency bottleneck, and potentially race conditions, so the Active Object pattern is used to separate algorithm execution from message processing. This allows other messages to progress while algorithm execution is queued or running. It also abstracts the details of execution, allowing the rest of the system to interact with requests uniformly and thereby easily allows for comparison between the software and hardware implementations of the algorithm.
+Further more the project uses a single hardware-accelerated algorithm
+implementation, which is accessed through a common interface. This introduces a
+concurrency bottleneck, and potentially race conditions, so the Active Object
+pattern is used to separate algorithm execution from message processing. This
+allows other messages to progress while algorithm execution is queued or
+running. It also abstracts the details of execution, allowing the rest of the
+system to interact with requests uniformly and thereby easily allows for
+comparison between the software and hardware implementations of the algorithm.
 
 \section{Pipes and filters}
-The pipes and filters design pattern consists of a series of pipes that serves as conduits for data, and filters that can be run in parallel to process the data.
+The pipes and filters design pattern consists of a series of pipes that serves
+as conduits for data, and filters that can be run in parallel to process the
+data.
 
-In this project, each pipe will have three filters, but the design allows for more filters to be added in the future without changing the existing components. The system has three sets of pipes and filters, one for each stage of processing: decoding, Algorithm execution, and result handling.
+In this project, each pipe will have three filters, but the design allows for
+more filters to be added in the future without changing the existing
+components. The system has three sets of pipes and filters, one for each stage
+of processing: decoding, Algorithm execution, and result handling.
 
-Note that the Algorithm execution stage implements the Active Object pattern, so technically it is a single filter, but given more IP-cores the design could be extended to have multiple concurrent algorithm execution filters.
+Note that the Algorithm execution stage implements the Active Object pattern,
+so technically it is a single filter, but given more IP-cores the design could
+be extended to have multiple concurrent algorithm execution filters.
 
-The following class diagram, shown in Figure~\ref{fig:pipes-filters-class}, shows the structure of the pipes and filters design.
+The following class diagram, shown in Figure~\ref{fig:pipes-filters-class},
+shows the structure of the pipes and filters design.
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth,height=\textheight,keepaspectratio]{diagrams/pipes-filters-class-diagram.pdf}
@@ -20,11 +40,17 @@ The following class diagram, shown in Figure~\ref{fig:pipes-filters-class}, show
     \label{fig:pipes-filters-class}
 \end{figure}
 
-The corresponding sequence diagram, shown in Figure~\ref{fig:pipes-filters-sequence}, follows a message through the pipeline. The
-request ID accompanies the message so results can be associated with the
-original request.
+The corresponding sequence diagram, shown in
+Figure~\ref{fig:pipes-filters-sequence}, follows a message through the
+pipeline. The request ID accompanies the message so results can be associated
+with the original request.
 
-A small note on the diagrams "Synchronizarion sequence..."  marks the point where the message is passed from the asynchronous pipeline to the synchronous algorithm execution. This parts will be shown in the later Active Object section and is abstracted away in the pipes and filters sequence diagram. The result of the algorithm execution is passed back to the pipeline through the ResultPipe and the pipeline continues.
+A small note on the diagrams "Synchronizarion sequence..." marks the point
+where the message is passed from the asynchronous pipeline to the synchronous
+algorithm execution. This parts will be shown in the later Active Object
+section and is abstracted away in the pipes and filters sequence diagram. The
+result of the algorithm execution is passed back to the pipeline through the
+ResultPipe and the pipeline continues.
 
 \begin{figure}[H]
     \centering
@@ -35,8 +61,10 @@ A small note on the diagrams "Synchronizarion sequence..."  marks the point wher
 
 \section{Active object}
 The Active Object pattern separates algorithm execution from message
-processing. This allows other messages to go through the non critical processing steps while computation is queued for the Active Object/critical section. It also abstracts the details of
-execution, allowing the rest of the system to interact with algorithm execution uniformly.
+processing. This allows other messages to go through the non critical
+processing steps while computation is queued for the Active Object/critical
+section. It also abstracts the details of execution, allowing the rest of the
+system to interact with algorithm execution uniformly.
 
 \begin{figure}[H]
     \centering
@@ -47,9 +75,11 @@ execution, allowing the rest of the system to interact with algorithm execution 
 
 A common request interface lets the scheduler manage software and hardware
 execution consistently while keeping their implementations separate. Request
-IDs associate completed results with the original message.
-
-The sequence diagram, shown in Figure~\ref{fig:active-object-sequence}, shows how the request is created and passed to the scheduler, which then executes the request on the appropriate implementation. The result is returned to the scheduler, which passes it back to the pipeline for further processing.
+IDs associate completed results with the original message. \newpage The
+sequence diagram, shown in Figure~\ref{fig:active-object-sequence}, shows how
+the request is created and passed to the scheduler, which then executes the
+request on the appropriate implementation. The result is returned to the
+scheduler, which passes it back to the pipeline for further processing.
 
 \begin{figure}[H]
     \centering
@@ -57,12 +87,13 @@ The sequence diagram, shown in Figure~\ref{fig:active-object-sequence}, shows ho
     \caption{Active object sequence diagram.}
     \label{fig:active-object-sequence}
 \end{figure}
-
+\newpage
 \section{Error handling}
 
 Errors can arise during decoding, queuing, execution, or result handling. The
-error-handling diagram, shown in Figure~\ref{fig:error-handling-class}, shows how these failures are reported through the error
-handler and returned by the communication handler.
+error-handling diagram, shown in Figure~\ref{fig:error-handling-class}, shows
+how these failures are reported through the error handler and returned by the
+communication handler.
 
 \begin{figure}[H]
     \centering
@@ -77,7 +108,9 @@ changed in the pipe implementations to suit the workload and available
 resources. Processing messages concurrently can improve throughput, although
 the gain depends on resource limits and bottlenecks.
 
-The Active Object pattern separates algorithm execution from the asynchronous pipeline, allowing other messages to progress while the critical hardware acceleration or software execution is being performed.
+The Active Object pattern separates algorithm execution from the asynchronous
+pipeline, allowing other messages to progress while the critical hardware
+acceleration or software execution is being performed.
 
 The Active Object request interface abstracts software and hardware execution
 from the scheduler. This makes their implementations easier to replace or
