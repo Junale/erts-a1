@@ -76,7 +76,13 @@ Execution times are reported in milliseconds using the Xilinx high-resolution
 timer. The hardware interval
 covers accelerator start through observed completion, without a tick-sized
 polling delay; this is observed completion latency, not an internal accelerator
-cycle count. The software interval covers the word-counting algorithm.
+cycle count. The software interval covers the same HLS C++ algorithm compiled
+for the ARM CPU. The hardware IP must be built from the same HLS source version.
+The shared request code prepares the buffers and processes the results outside
+both timing intervals. Requests are executed serially, and hardware and software
+use separate buffers so a timed-out accelerator cannot overwrite software data.
+After a hardware timeout, further hardware requests fail until the system is
+restarted; software requests can continue.
 Queue-full sends block rather than dropping requests. Scheduler destruction
 closes the queue, drains pending requests, and waits for the worker task to exit.
 Request failures are reported through `ErrorHandler` with the corresponding

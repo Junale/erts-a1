@@ -8,7 +8,10 @@ class HardwareAlgorithmMethodRequest : public AlgorithmMethodRequest
 public:
     HardwareAlgorithmMethodRequest(std::string data, int requestId);
 
-    void execute() override;
+private:
+    AlgorithmBuffers *buffers() override;
+    bool runAlgorithm(AlgorithmBuffers &buffers, int length,
+                      XTime &elapsedCounts) override;
 };
 
 #endif

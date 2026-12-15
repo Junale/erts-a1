@@ -1,9 +1,18 @@
 #ifndef ERTS_EXAM_ALGORITHM_METHOD_REQUEST_HPP
 #define ERTS_EXAM_ALGORITHM_METHOD_REQUEST_HPP
 
+#include "../../hls/hls_simple.hpp"
+#include "xtime_l.h"
+
 #include <string>
 
-class ResultPipe;
+struct AlgorithmBuffers
+{
+    alignas(64) char text[simpleMaxText];
+    alignas(64) char bestWords[simpleMaxWords][simpleWordSize];
+    alignas(64) int winnerCount;
+    alignas(64) int bestCount;
+};
 
 class AlgorithmMethodRequest
 {
@@ -16,21 +25,19 @@ public:
     AlgorithmMethodRequest(const AlgorithmMethodRequest &) = delete;
     AlgorithmMethodRequest &operator=(const AlgorithmMethodRequest &) = delete;
 
-    virtual void execute() = 0;
+    // Called serially by Scheduler after decoder validation.
+    void execute();
 
 protected:
-    const std::string &data() const noexcept;
     int requestId() const noexcept;
-    const std::string &executionType() const noexcept;
-    double executionTime() const noexcept;
-    void setExecutionTime(double executionTime);
-    ResultPipe &getResultPipe() const;
+    virtual AlgorithmBuffers *buffers() = 0;
+    virtual bool runAlgorithm(AlgorithmBuffers &buffers, int length,
+                              XTime &elapsedCounts) = 0;
 
 private:
     std::string data_;
     int requestId_;
     std::string executionType_;
-    double executionTime_;
 };
 
 #endif
