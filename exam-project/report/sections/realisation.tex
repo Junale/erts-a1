@@ -1,8 +1,34 @@
-\chapter{Realisation}
+\chapter{Realization}
+This chapter describes the realization of the project, including the setup of the hardware and software implementations, testing on the ZYBO board, and performance comparison between the two implementations.
 
-\section{Setup}
-First, the HLS implementation and its test bench were created and added to a
-Vivado HLS project. Synthesis was then run, producing the report shown in
+\section{HLS implementation}
+First, the HLS implementation and its test bench were created and added to a Vivado HLS project.
+
+The HLS implementation, \texttt{word\_frequency\_simple}, splits the decoded text into words and converts ASCII uppercase letters to lowercase. It uses fixed-size buffers for up to 256 characters and 128 words, with at most 16 characters per word. The HLS implementation expects the input string to already be decoded from Base64 and to already be validated.
+
+The algorithm counts occurrences by comparing each word with every other word. The following excerpt also detects repeated occurrences so that each winning word is returned only once:
+
+\begin{lstlisting}[
+        language=C++,
+        caption={Excerpt from the HLS implementation.},
+        label={lst:hls_code}
+    ]
+    for (int j = 0; j < word_count; ++j)
+    {
+            if (same_word(words[i], words[j]))
+            {
+                    ++count;
+                    if (j < i)
+                    {
+                            first_occurrence = false;
+                        }
+                }
+        }
+\end{lstlisting}
+
+The function returns the most frequent words and their frequency. Its HLS interfaces use AXI for memory access and AXI-Lite for control.
+
+Synthesis was then run, producing the report shown in
 \cref{fig:synthesis-report}.
 
 \begin{figure}[H]
@@ -12,6 +38,8 @@ Vivado HLS project. Synthesis was then run, producing the report shown in
     \label{fig:synthesis-report}
 \end{figure}
 
+
+\section{ZYBO board implementation}
 The IP core was exported and imported into a Vivado project. Vivado's Run
 Connection Automation tool was used to connect it to the processor and provide
 a path for its output, resulting in the block design in
@@ -28,32 +56,7 @@ An HDL wrapper was then created for the block design, the bitstream was
 generated, and the hardware was exported. The project was set up in the Xilinx
 SDK and connected to the ZYBO over a serial connection.
 
-\section{Hardware implementation}
-The HLS implementation, \texttt{word\_frequency\_simple}, splits the decoded
-text into words and converts ASCII uppercase letters to lowercase. It uses
-fixed-size buffers for up to 256 characters and 128 words, with at most 16
-characters per word. The input is validated before reaching the accelerator.
 
-The algorithm counts occurrences by comparing each word with every other word.
-The following excerpt also detects repeated occurrences so that each winning
-word is returned only once:
-
-\begin{verbatim}
-for (int j = 0; j < word_count; ++j)
-{
-    if (same_word(words[i], words[j]))
-    {
-        ++count;
-        if (j < i)
-        {
-            first_occurrence = false;
-        }
-    }
-}
-\end{verbatim}
-
-The function returns the most frequent words and their frequency. Its HLS
-interfaces use AXI for memory access and AXI-Lite for control.
 
 \section{Software implementation}
 The C++ software uses FreeRTOS tasks as threads for the processing stages. The
