@@ -1,3 +1,14 @@
+% TODO: Explain tradeoff here
+% - Consideration: Software-only/Hardware-accelerated
+% - Implementation complexity: Lower/Higher
+% - FPGA resource usage: None for algorithm/Required
+% - Processor workload: Higher	Lower for offloaded computation
+% - Communication overhead: Lower/Higher
+% - Potential computational performance: Processor-dependent/Accelerator-dependent
+% TODO: This architecture could provide the security consideration, that hardware is harder to decompile than software source code, although meassuring this is not within this scope
+% TODO: Mention how our architecture relates to the two part architecture model.
+% TODO: Explain use of abstract os package
+
 \chapter{Architecture}
 Each SecretMessage passes through decoding and validation before the
 SecretAlgorithm extracts the SecretCode. These stages prepare the message and
@@ -10,14 +21,18 @@ To achieve this, the solution will use a pipes and filters architecture, where
 each stage of processing is implemented as a separate filter connected by
 pipes. This allows for concurrent processing and modular error handling,
 ensuring that each stage can operate independently and report issues as they
-arise. Further more the pipes and filters pattern reduces the interdependencies between components, since each component only needs to know who to pass its output to. This will allow for potential future additions to the processing stages without requiring significant changes to the existing components.
+arise. Further more the pipes and filters pattern reduces the interdependencies
+between components, since each component only needs to know who to pass its
+output to. This will allow for potential future additions to the processing
+stages without requiring significant changes to the existing components.
 
 The following sections present the hardware deployment, the abstract structure
 and behaviour, and a software-only alternative for comparison.
 
 \section{Deployment view}
-The deployment diagram shows the hardware/software split. The SecretAlgorithm is hardware-accelerated, while the other components remain on
-the ARM processor.
+The deployment diagram shows the hardware/software split. The SecretAlgorithm
+is hardware-accelerated, while the other components remain on the ARM
+processor.
 
 \begin{figure}[H]
     \centering
@@ -28,8 +43,9 @@ the ARM processor.
 
 \newpage
 \section{System architecture}
-Abstracting away the platform, the component diagram shows how the different communication, processing and error handling
-components interact. The activity diagram shows the behavior of the overall system, specifically the path from
+Abstracting away the platform, the component diagram shows how the different
+communication, processing and error handling components interact. The activity
+diagram shows the behavior of the overall system, specifically the path from
 decoding to the result, including errors.
 
 \begin{figure}[H]
@@ -52,7 +68,8 @@ decoding to the result, including errors.
 \newpage
 \section{Alternative SoPC architecture}
 For comparison with the hardware-accelerated deployment, the software-only
-alternative deploys the algorithm on the ARM processor with the other components.
+alternative deploys the algorithm on the ARM processor with the other
+components.
 
 \begin{figure}[H]
     \centering
