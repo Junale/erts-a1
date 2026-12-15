@@ -3,7 +3,16 @@
 This chapter specifies the requirements that were created for the projects,
 these aim to ensure functionality comprehension and quality assurance of the
 system. Functionality is described using functional requirements and quality is
-described using non-functional requirements.
+described using non-functional requirements. The course also defines some
+requirements that are to be accounted for in the project. Furthermore, the use
+case of the system is described to clarify who is using the system and how.
+
+\section{Course requirements}
+The course defines some requirements that are to be accounted for in the
+project. It is important to note that one of these requirements is that the
+system must run on the ZYBO board and use the PSoC/FPGA for hardware
+acceleration. For this reason, the report will not include a reason for
+choosing the platform, since it is given by the course.
 
 \section{Functional requirements}
 The functional requirements center around the systems functionality and answers
@@ -33,7 +42,7 @@ easier reference.
       FR-06       & If the input contains no words or has no unique most frequent word,
       the system shall report an error rather than a successful result.                 \\
 \end{longtable}
-
+\newpage
 \section{Non-functional requirements}
 The non-functional requirements center around the systems attributes and
 answers how will the system ensure a certain level of quality. The requirements
@@ -86,7 +95,7 @@ following section.
       \caption{Use-case diagram for SecretCode extraction.}
       \label{fig:use-case}
 \end{figure}
-
+\newpage
 \subsection{Fully dressed use case}
 This section details the use case of the system in table~\ref{tab:uc1}.
 
@@ -154,3 +163,7 @@ This section details the use case of the system in table~\ref{tab:uc1}.
       \hline
 \end{longtable}
 \arrayrulecolor{black}
+
+With these requirements specified, the next step is to design the architecture
+for a solution that meets both the functional and non-functional requirements
+outlined above.
