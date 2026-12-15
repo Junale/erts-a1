@@ -1,0 +1,22 @@
+---
+    title: Pipes and filters Design Sequence Diagram
+---
+sequenceDiagram
+    participant Main
+    participant CommunicationHandler
+    participant Base64DecoderPipe
+    participant Base64DecoderFilter
+    participant AlgorithmPipe
+    participant ResultPipe
+    participant ResultFilter
+
+
+    Main->>Main: start FreeRTOS scheduler
+    Main->>CommunicationHandler: receiveRequest(data)
+    CommunicationHandler->>CommunicationHandler: assign request ID
+    CommunicationHandler->>Base64DecoderPipe: handle(data, requestId)
+    Base64DecoderPipe->>Base64DecoderFilter: handle(data, requestId)
+    Base64DecoderFilter->>AlgorithmPipe: handle(decoded, requestId)
+    note over AlgorithmPipe, ResultPipe: Synchronous sequence...
+    ResultPipe->>ResultFilter: handle(result, time, id, type)
+    ResultFilter->>CommunicationHandler: sendResponse(result)

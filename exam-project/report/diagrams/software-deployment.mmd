@@ -1,0 +1,26 @@
+---
+    title: Alternative Software-only Deployment Diagram
+    config:
+        flowchart:
+            curve: linear
+---
+flowchart LR
+    PC["PC (device)"]
+
+    subgraph ZYBO["ZYBO (device)"]
+        direction LR
+
+        subgraph ARM["ARM (processor)"]
+            direction TB
+            CommunicationHandler["CommunicationHandler (component)"]
+            Decoder["Decoder (component)"]
+            SecretAlgorithm["SecretAlgorithm (component)"]
+            ResultHandler["ResultHandler (component)"]
+            ErrorHandler["ErrorHandler (component)"]
+
+            CommunicationHandler ~~~ Decoder ~~~ SecretAlgorithm ~~~ ResultHandler ~~~ ErrorHandler
+        end
+
+    end
+
+    PC ---|Serial USB| ZYBO

@@ -1,0 +1,22 @@
+---
+    title: Active Object Design Sequence Diagram
+---
+sequenceDiagram
+    participant AlgorithmPipe
+    participant SoftwareAlgorithmMethodRequest
+    participant HardwareAlgorithmMethodRequest
+    participant ActivationQueue
+    participant Scheduler
+    participant AlgorithmMethodRequest
+    participant ResultPipe
+
+    AlgorithmPipe->>SoftwareAlgorithmMethodRequest: create(data, requestId)
+    SoftwareAlgorithmMethodRequest-->>AlgorithmPipe: return software_request
+    AlgorithmPipe->>HardwareAlgorithmMethodRequest: create(data, requestId)
+    HardwareAlgorithmMethodRequest-->>AlgorithmPipe: return hardware_request
+    AlgorithmPipe->>Scheduler: enqueue(software_request)
+    AlgorithmPipe->>Scheduler: enqueue(hardware_request)
+    Scheduler->>ActivationQueue: dequeue()
+    ActivationQueue-->>Scheduler: request
+    Scheduler->>AlgorithmMethodRequest: execute()
+    AlgorithmMethodRequest->>ResultPipe: handle(result, time, request ID, type)

@@ -1,0 +1,70 @@
+---
+    title: Pipes and filters Design Class Diagram
+    config:
+        class:
+            hideEmptyMembersBox: true
+---
+classDiagram
+    class CommunicationHandler{
+        <<singleton>>
+        - requestId_: atomic~int~
+        - CommunicationHandler()
+        - ~CommunicationHandler()
+        - getRequestId() int
+        - requestTaskEntry(context: void*) void$
+        + instance() CommunicationHandler$
+        + receiveRequest(data: string): void
+        + sendResponse(data: string): void
+    }
+    class Base64DecoderPipe{
+        <<singleton>>
+        - filters_: vector~Base64DecoderFilter~
+        - nextFilterIndex_: atomic~size_t~
+        - Base64DecoderPipe()
+        - getFilter(index: size_t) Base64DecoderFilter
+        - taskEntry(context: void*) void$
+        + instance() Base64DecoderPipe$
+        + handle(data: string, requestId: int): void
+    }
+    class Base64DecoderFilter{
+        - maxTextLength_: size_t$
+        - maxWordLength_: size_t$
+        - maxEncodedLength_: size_t$
+        - base64Decode(data: string, decoded: string, requestId: int): bool
+        - validate(decodedData: string): bool
+        + handle(data: string, requestId: int): void
+    }
+
+    class AlgorithmPipe{
+        <<singleton>>
+        - activationQueue_: ActivationQueue
+        - scheduler_: Scheduler
+        - AlgorithmPipe()
+        + instance() AlgorithmPipe$
+        + handle(data: string, requestId: int): void
+        + executeHardware(data: string, requestId: int): void
+        + executeSoftware(data: string, requestId: int): void
+        + scheduler() Scheduler
+    }
+
+    class ResultPipe{
+        <<singleton>>
+        - filters_: vector~ResultFilter~
+        - nextFilterIndex_: atomic~size_t~
+        - ResultPipe()
+        - getFilter(index: size_t) ResultFilter
+        - taskEntry(context: void*) void$
+        + instance() ResultPipe$
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
+    }
+
+    class ResultFilter{
+        + handle(data: list~string~, executionTime: double, requestId: int, executionType: string): void
+    }
+
+
+    CommunicationHandler --> Base64DecoderPipe : forwards request with ID
+    Base64DecoderPipe "1" --> "3" Base64DecoderFilter
+    Base64DecoderFilter --> AlgorithmPipe : forwards valid decoded data
+    ResultPipe "1" --> "3" ResultFilter
+    ResultFilter ..> CommunicationHandler : sends response
