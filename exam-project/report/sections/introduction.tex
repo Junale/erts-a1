@@ -3,30 +3,41 @@ This report documents the development and methodology of the project "The
 Enigma 2.0", focusing on the decoding of secret messages using the
 SecretAlgorithm.
 
-\section{Background}
-In a ficticious, but violent conflict between two ficticious but violent
-countries, war has broken out and consume the streets. In the age of
-information, secure communication is alpha omega for winning this war, and the
-good side has devised a secret coding system for sending mesasges to the
-frontlines. This message sends a long sequence of coded words, among which the
-SecretCode is hidden in plain sight as the most frequent word. The reciever of
-the message must then decode the message to find this SecretCode. We are on the
-good side and our communication superior has tasked us with improving the
-security and speed of decoding this message, to enhance communication and make
-sure that information does not fall into the wrong hands. We believe that a
-hardware-accelerated solution will provide improved security, based on the
-assumption that hardware is difficult to decompile and the algorithm therefore
-remains protected.
+\noindent
+\begin{minipage}[t]{0.68\textwidth}
+    \vspace{0pt}
+    \section{Background}
+    In a ficticious, but violent conflict between two ficticious but violent
+    countries, war has broken out and consume the streets. In the age of
+    information, secure communication is alpha omega for winning this war, and the
+    good side has devised a secret coding system for sending mesasges to the
+    frontlines. This message sends a long sequence of coded words, among which the
+    SecretCode is hidden in plain sight as the most frequent word. The reciever of
+    the message must then decode the message to find this SecretCode. We are on the
+    good side and our communication superior has tasked us with improving the
+    security and speed of decoding this message, to enhance communication and make
+    sure that information does not fall into the wrong hands. We believe that a
+    hardware-accelerated solution will provide improved security, based on the
+    assumption that hardware is difficult to decompile and the algorithm therefore
+    remains protected.
 
-\section{Project specification}
-The system identifies and returns the most frequent word in a coded
-SecretMessage as the SecretCode. It will do so by recieving a SecretMessage,
-deconding it and returning the most frequent word as the SecretCode using a
-word frequency algorithm, the SecretAlgorithm. In the interest of improving
-performance, the system will be able to handle two identical implementations of
-the most frequent word algorithm, one running in software and one running in
-hardware. The performance of both implementations will be compared to evaluate
-the performance gains of hardware acceleration in this context.
+    \section{Project specification}
+    The system identifies and returns the most frequent word in a coded
+    SecretMessage as the SecretCode. It will do so by recieving a SecretMessage,
+    deconding it and returning the most frequent word as the SecretCode using a
+    word frequency algorithm, the SecretAlgorithm. In the interest of improving
+    performance, the system will be able to handle two identical implementations of
+    the most frequent word algorithm, one running in software and one running in
+    hardware. The performance of both implementations will be compared to evaluate
+    the performance gains of hardware acceleration in this context.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.29\textwidth}
+    \vspace{0pt}
+    \centering
+    \includegraphics[width=\linewidth]{diagrams/domain.png}
+    \captionof{figure}{Domain model of secret-message processing.}
+    \label{fig:domain-model}
+\end{minipage}
 
 \section{Scope}
 The project measures performance by comparing the execution times of the
