@@ -7,12 +7,16 @@
 % -----------------------------------------------
 % FRONT MATTER
 % -----------------------------------------------
-\pagenumbering{roman}
+\pagenumbering{gobble}
 
 \input{frontmatter/titlepage}
 \input{sections/foreword}
-
+\newpage
+\begingroup
+\singlespacing
+\setlength{\parskip}{0pt}
 \tableofcontents
+\endgroup
 % \listoffigures
 % \listoftables
 
