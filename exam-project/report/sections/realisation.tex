@@ -120,15 +120,17 @@ from 100 MHz to the processor's 650 MHz clock:
     \centering
     \caption{Measured execution times and hardware performance factors.}
     \label{tab:performance-comparison}
-    \begin{tabular}{c c c c c c c}
+    \small
+    \begin{tabularx}{\textwidth}{c c c c >{\centering\arraybackslash}X c c}
         \toprule
-        Id & Word count & Software (ms) & Hardware (ms) & Normalized hardware (ms) & Factor & Normalized factor \\
+        Id                       & Word count & Software (ms)     & Hardware (ms) &
+        Normalized hardware (ms) & Factor     & Normalized factor                                               \\
         \midrule
-        1  & 3          & 0,008006      & 0,045791      & 0,007045                 & 17,5\% & 113,7\%           \\
-        2  & 11         & 0,026172      & 0,079498      & 0,012230                 & 32,9\% & 214,0\%           \\
-        3  & 17         & 0,047505      & 0,095409      & 0,014678                 & 49,8\% & 323,6\%           \\
+        1                        & 3          & 0,008006          & 0,045791      & 0,007045 & 17,5\% & 113,7\% \\
+        2                        & 11         & 0,026172          & 0,079498      & 0,012230 & 32,9\% & 214,0\% \\
+        3                        & 17         & 0,047505          & 0,095409      & 0,014678 & 49,8\% & 323,6\% \\
         \bottomrule
-    \end{tabular}
+    \end{tabularx}
 \end{table}
 
 At 100 MHz, the measured hardware factor is $17.5\%$, $32.9\%$ and $49.8\%$
