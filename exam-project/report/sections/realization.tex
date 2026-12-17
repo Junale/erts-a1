@@ -7,6 +7,7 @@
 % - How edge cases were verified.
 % - Whether the HLS model was validated against the software implementation.
 % TODO: Explain that clock normalization theoretical and not meassured.
+% TODO: Insert snippets for how the algorithm was implemented in HLS and software.
 \chapter{Realization}
 This chapter describes the realization of the project, including the setup of
 the hardware and software implementations, testing on the ZYBO board, and
@@ -99,7 +100,7 @@ Both requests share input preparation and result handling. The software request
 calls the HLS C++ function compiled for the ARM processor, whereas the hardware
 request invokes the synthesized IP core. The two paths use separate buffers.
 
-\section{Board testing and results}
+\section{Board testing and results}\label{sec:realization:board-testing}
 The program was run with several different strings to check that it produced
 the expected SecretCodes. \Cref{fig:sdk-results} shows the results and
 processing times, and \cref{fig:zybo-setup} shows the test setup.
@@ -118,7 +119,7 @@ processing times, and \cref{fig:zybo-setup} shows the test setup.
     \label{fig:zybo-setup}
 \end{figure}
 
-\section{Performance comparison}
+\section{Performance comparison}\label{sec:realization:performance-comparison}
 The processor timer measures the software word-frequency algorithm and the
 hardware interval from accelerator start to observed completion. The hardware
 interval includes memory accesses during execution, but excludes buffer, Base64
