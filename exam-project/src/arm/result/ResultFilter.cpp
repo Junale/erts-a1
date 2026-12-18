@@ -23,7 +23,7 @@ void ResultFilter::handle(const std::list<std::string> &data,
             "Result for id \"" +
             std::to_string(requestId) + "\" of the " +
             executionType +
-            " execution failed: expected exactly one nonempty most frequent word");
+            " execution failed: Could not identify a SecretCode");
         return;
     }
 

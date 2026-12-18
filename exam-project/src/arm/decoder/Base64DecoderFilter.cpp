@@ -37,7 +37,17 @@ bool Base64DecoderFilter::base64Decode(const std::string &data,
         return false;
     }
     using Base64 = cppcodec::base64_rfc4648;
-    decoded = Base64::decode<std::string>(data);
+    try
+    {
+        decoded = Base64::decode<std::string>(data);
+    }
+    catch (const std::exception &)
+    {
+        ErrorHandler::instance().report(
+            "Request id \"" + std::to_string(requestId) +
+            "\": Invalid Base64 message");
+        return false;
+    }
     // Re-encoding also rejects noncanonical padding bits.
     if (Base64::encode(decoded) != data)
     {
