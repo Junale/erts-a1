@@ -10,13 +10,11 @@ information, secure communication is alpha omega for winning this war, and the
 good side has devised a secret coding system for sending messages to the
 frontline. This message contains a long sequence of words, among which the
 SecretCode is hidden in plain sight as the most frequent word. The receiver of
-the message must then decode the message to find this SecretCode. The project team is on the
-good side and the communication superior has assembled this team and tasked it with improving the
-security and speed of decoding the SecretMessages, to enhance communication and make
-sure that information does not fall into the wrong hands.
-The solution will aim to reduce the
-deciphering time, and in an era where minutes equal lives this is of highest
-priority.
+the message must then decode the message to find this SecretCode. The project
+team is on the good side and the communication superior has assembled this team
+and tasked it with improving the performance of decoding the SecretMessages, to
+enhance communication speed. The solution will aim to reduce the deciphering
+time, and in an era where minutes equal lives this is of highest priority.
 
 \noindent
 \begin{minipage}[t]{0.66\textwidth}
@@ -26,13 +24,13 @@ priority.
     \section{Project specification}
     The system identifies and returns the most frequent word in an encoded
     SecretMessage as the SecretCode. It will do so by receiving an encoded
-    SecretMessage,
-    decoding it and deciphering it to find the most frequent word as the SecretCode using a word
-    frequency algorithm, the SecretAlgorithm. In the interest of improving
-    performance, the system will compare identical implementations of the most
-    frequent word algorithm, running in software and hardware, to evaluate the
-    performance gains of hardware acceleration in this context. A high-level domain
-    overview can be seen in figure~\ref{fig:domain-model}
+    SecretMessage, decoding it and deciphering it to find the most frequent word as
+    the SecretCode using a word frequency algorithm, the SecretAlgorithm. In the
+    interest of improving performance, the system will compare identical
+    implementations of the most frequent word algorithm, running in software and
+    hardware, to evaluate the performance gains of hardware acceleration in this
+    context. A high-level domain overview can be seen in
+    figure~\ref{fig:domain-model}
     \section{Scope}
     The project measures performance by comparing the execution times of the
     hardware and software implementations. Message input and result delivery are

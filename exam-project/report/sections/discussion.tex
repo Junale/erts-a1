@@ -75,8 +75,8 @@ implementations, effective use of FreeRTOS for task scheduling, and successful
 deployment on the ZYBO board. The design and implementation of the pipeline
 architecture allows for concurrent processing, which is a significant strength
 in terms of performance. Use of the Active Object pattern eases
-hardware/software co-design by serializing communication between the concurrent software design and
-the hardware-accelerated component.
+hardware/software co-design by serializing communication between the concurrent
+software design and the hardware-accelerated component.
 
 A potential security advantage is that the HLS IP core may be harder to
 reverse-engineer than the ARM software implementation. ARM software can be
@@ -88,15 +88,15 @@ still be analyzed or modified, and this project does not assess its resistance
 to reverse engineering or tampering.
 
 However, there are also weaknesses that need to be addressed. Due to the
-project's test setup, comparison between the hardware and software
-implementations at the same clock frequency was not performed. Hardware is
-reasoned to be faster after clock normalization, but this has not been
-empirically verified. Furthermore, the HLS synthesis report estimates a clock
-period of 8.75~ns, corresponding to a maximum frequency of approximately
+project's test setup on the ZYBO board, comparison between the hardware and
+software implementations at the same clock frequency was not performed.
+Hardware is reasoned to be faster after clock normalization, but this has not
+been empirically verified. Furthermore, the HLS synthesis report estimates a
+clock period of 8.75~ns, corresponding to a maximum frequency of approximately
 114~MHz, so the accelerator cannot run at the processor's 650~MHz. The
 normalized values are therefore a theoretical upper bound. Additionally,
 extensive systematic performance evaluation such as measuring latency,
-throughput, and resource usage is necessary to draw concrete conclusions.
+throughput, and resource usage could be performed systematically.
 
 Furthermore, the Active Object pattern, while effective for controlling
 ordering in the processing pipeline, may introduce a bottleneck that limits the
@@ -107,8 +107,7 @@ Although preemptive scheduling is enabled, the implementation does not
 establish formal real-time guarantees. No complete worst-case execution-time
 analysis or deadline-based schedulability analysis is performed. Therefore, the
 system demonstrates the use of an RTOS scheduling mechanism, but its ability to
-meet defined real-time deadlines has not been formally verified.
-
+meet defined real-time deadlines has not been formally verified. \newpage
 \section{Future work}
 Future work would involve further testing and validation of the hardware
 implementation to confirm its performance benefits over the software

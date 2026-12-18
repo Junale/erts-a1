@@ -77,7 +77,7 @@ test reports success only if these results match:
                    strcmp(best_words[0], "hello") == 0);
 \end{lstlisting}
 
-This testbench exercises the C++ model with a single ordinary input; it does
+This testbench exercises the C++ model with a single ordinary input. It does
 not itself test edge cases or compare the HLS model directly against the
 software implementation. Edge cases are covered by tests of the complete
 system. Testing the HLS function in isolation is limited to this focused
@@ -138,7 +138,6 @@ hardware implementations use the same word-frequency algorithm, implemented
 separately for the ARM processor and HLS. The software request runs its
 implementation as follows:
 
-
 \begin{lstlisting}[
         language=C++,
         caption={Calling the software word-frequency implementation.},
@@ -152,7 +151,21 @@ The hardware request invokes the synthesized IP core. The two paths use
 separate buffers, but the same algorithm. Please see the source code for
 details.
 
-In order to compare the performance of the two implementations, the software and hardware requests are both timed from the start of the \texttt{word\_frequency\_simple} call to the end of the call. The software implementation is timed directly, while the hardware implementation is timed from accelerator launch to observed completion. Buffer preparation and result handling happen outside the timed interval. Ànd both the Base64 decoding and serial output are excluded from the timing since they don't belong to the SecretAlgorithm and are not part of the comparison. The two listings bellow showcases the implementation of the software timing in listing~\ref{lst:software-timing} and the hardware timing in listing~\ref{lst:hardware-timing}. Note that the only difference is that the hardware implementation waits for the accelerator to finish, while the software implementation simply calls the function and waits for it to return. The hardware implementation also includes a timeout of 5 seconds, after which it reports an error and returns false.
+In order to compare the performance of the two implementations, the software
+and hardware requests are both timed from the start of the
+\texttt{word\_frequency\_simple} call to the end of the call. The software
+implementation is timed directly, while the hardware implementation is timed
+from accelerator launch to observed completion. Buffer preparation and result
+handling happen outside the timed interval. Both the Base64 decoding and serial
+output are excluded from the timing since they don't belong to the
+SecretAlgorithm and are not part of the comparison. The two listings below
+showcases the implementation of the software timing in
+listing~\ref{lst:software-timing} and the hardware timing in
+listing~\ref{lst:hardware-timing}. Note that the only difference is that the
+hardware implementation waits for the accelerator to finish, while the software
+implementation simply calls the function and waits for it to return. The
+hardware implementation also includes a timeout of 5 seconds, after which it
+reports an error and returns false.
 
 \begin{lstlisting}[
         language=C++,
@@ -167,7 +180,6 @@ In order to compare the performance of the two implementations, the software and
     XTime_GetTime(&end);
     elapsedCounts = end - start;
 \end{lstlisting}
-
 
 \begin{lstlisting}[
         language=C++,
@@ -196,35 +208,32 @@ XTime_GetTime(&end);
 elapsedCounts = end - start;
 \end{lstlisting}
 
-
 \subsection{FreeRTOS Scheduler Configuration and Task Scheduling}
 \label{subsec:freertos-scheduling}
 
-The application uses the standard FreeRTOS scheduler, which is started
-from the \texttt{main()} function using
-\texttt{vTaskStartScheduler()}. The FreeRTOS configuration enables
-preemptive scheduling through
-\texttt{configUSE\_PREEMPTION = 1}. Consequently, a higher-priority
-ready task can preempt a lower-priority running task.
+The application uses the standard FreeRTOS scheduler, which is started from the
+\texttt{main()} function using \texttt{vTaskStartScheduler()}. The FreeRTOS
+configuration enables preemptive scheduling through
+\texttt{configUSE\_PREEMPTION = 1}. Consequently, a higher-priority ready task
+can preempt a lower-priority running task.
 
 The application's processing tasks are created dynamically using
 \texttt{xTaskCreate()}. The task creation calls assign the priority
-\texttt{tskIDLE\_PRIORITY + 1}, meaning that the application tasks
-using this configuration have equal priority. Therefore, the
-application does not establish an explicit priority hierarchy
-between its processing stages (decoder, algorithm, result).
+\texttt{tskIDLE\_PRIORITY + 1}, meaning that the application tasks using this
+configuration have equal priority. Therefore, the application does not
+establish an explicit priority hierarchy between its processing stages
+(decoder, algorithm, result).
 
-The scheduler operates with a tick frequency of 100~Hz, corresponding
-to a tick interval of 10~ms. This setting determines the resolution
-of tick-based timing operations, but does not restrict task switching
-to tick boundaries.
+The scheduler operates with a tick frequency of 100~Hz, corresponding to a tick
+interval of 10~ms. This setting determines the resolution of tick-based timing
+operations, but does not restrict task switching to tick boundaries.
 
 Tasks may become blocked while waiting for messages from queues or
-synchronization events. When this happens, other ready tasks can
-execute. The application also uses an activation queue to serialize
-software and hardware algorithm requests. As a result, different
-processing stages can make progress concurrently, while algorithm
-requests are executed sequentially by the algorithm scheduler task.
+synchronization events. When this happens, other ready tasks can execute. The
+application also uses an activation queue to serialize software and hardware
+algorithm requests. As a result, different processing stages can make progress
+concurrently, while algorithm requests are executed sequentially by the
+algorithm scheduler task.
 
 \section{Board testing and results}\label{sec:realization:board-testing}
 The program was run with several different strings to check that it produced
@@ -247,8 +256,8 @@ processing times, and \cref{fig:zybo-setup} shows the test setup.
 
 The main file used to test the implementations is \texttt{main.cpp}, which
 contains the test cases and the main function that runs them including the
-setup of the FreeRTOS scheduler and tasks. \Cref{lst:main-code} shows
-the main function.
+setup of the FreeRTOS scheduler and tasks. \Cref{lst:main-code} shows the main
+function.
 
 \begin{lstlisting}[
         language=C++,
@@ -270,7 +279,11 @@ for (const std::string &message : messages)
 \end{lstlisting}
 
 \subsection{Error handling test cases}\label{sec:realization:error-handling-cases}
-In order to test the error handling of the implementations, and to ensure that the system behaves correctly according to the requirements, an alternative main function was created that sends invalid requests to the system in order to test the error handling of the implementations. \Cref{lst:main-error-code} shows the main function that is implemented in \texttt{main\_error\_cases.cpp}.
+In order to test the error handling of the implementations, and to ensure that
+the system behaves correctly according to the requirements, an alternative main
+function was created that sends invalid requests to the system in order to test
+the error handling of the implementations. \Cref{lst:main-error-code} shows the
+main function that is implemented in \texttt{main\_error\_cases.cpp}.
 
 \begin{lstlisting}[
         language=C++,
@@ -362,8 +375,10 @@ $3.236\times$ the software execution speed. These estimates assume the entire
 hardware interval scales with the clock. They are not measurements at 650 MHz,
 and memory access and processor polling may not scale accordingly.
 
-A plot was created with trend lines for the measured and normalized execution times,
-shown in \cref{fig:speedup-plot}. It visualizes the potential speedup of the hardware implementation after clock normalization, and shows that the larger the input, the greater the speedup.
+A plot was created with trend lines for the measured and normalized execution
+times, shown in \cref{fig:speedup-plot}. It visualizes the potential speedup of
+the hardware implementation after clock normalization, and shows that the
+larger the input, the greater the speedup.
 
 \begin{figure}[H]
     \centering
