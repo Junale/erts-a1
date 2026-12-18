@@ -119,7 +119,7 @@ An HDL wrapper was then created for the block design, the bitstream was
 generated, and the hardware was exported. The project was set up in the Xilinx
 SDK and connected to the ZYBO over a serial connection.
 
-\section{Software implementation}
+\section{Software implementation}\label{sec:realization:software-implementation}
 Instead of an abstract OS package, FreeRTOS is used and its task API is used
 directly for the processing stages. A FreeRTOS task is, similar to a thread, an
 independently schedulable unit of execution. The decoder and result pipes each
@@ -138,6 +138,7 @@ hardware implementations use the same word-frequency algorithm, implemented
 separately for the ARM processor and HLS. The software request runs its
 implementation as follows:
 
+
 \begin{lstlisting}[
         language=C++,
         caption={Calling the software word-frequency implementation.},
@@ -150,6 +151,51 @@ implementation as follows:
 The hardware request invokes the synthesized IP core. The two paths use
 separate buffers, but the same algorithm. Please see the source code for
 details.
+
+In order to compare the performance of the two implementations, the software and hardware requests are both timed from the start of the \texttt{word\_frequency\_simple} call to the end of the call. The software implementation is timed directly, while the hardware implementation is timed from accelerator launch to observed completion. Buffer preparation and result handling happen outside the timed interval. Ànd both the Base64 decoding and serial output are excluded from the timing since they don't belong to the SecretAlgorithm and are not part of the comparison. The two listings bellow showcases the implementation of the software timing in listing~\ref{lst:software-timing} and the hardware timing in listing~\ref{lst:hardware-timing}. Note that the only difference is that the hardware implementation waits for the accelerator to finish, while the software implementation simply calls the function and waits for it to return. The hardware implementation also includes a timeout of 5 seconds, after which it reports an error and returns false.
+
+\begin{lstlisting}[
+        language=C++,
+        caption={Timing the software implementation.},
+        label={lst:software-timing}
+    ]
+    XTime start;
+    XTime_GetTime(&start);
+    word_frequency_simple(buffer.text, length, buffer.bestWords,
+                          &buffer.winnerCount, &buffer.bestCount);
+    XTime end;
+    XTime_GetTime(&end);
+    elapsedCounts = end - start;
+\end{lstlisting}
+
+
+\begin{lstlisting}[
+        language=C++,
+        caption={Timing the hardware implementation.},
+        label={lst:hardware-timing}
+    ]
+XTime start;
+XTime_GetTime(&start);
+XWord_frequency_simple_Start(&accelerator);
+const XTime timeout = static_cast<XTime>(COUNTS_PER_SECOND) * 5;
+while (!XWord_frequency_simple_IsDone(&accelerator))
+{
+    XTime now;
+    XTime_GetTime(&now);
+    if (now - start > timeout)
+    {
+        timedOut = true;
+        ErrorHandler::instance().report(
+            "Request id \"" + std::to_string(requestId()) +
+            "\": Hardware accelerator timed out (after 5 seconds)");
+        return false;
+    }
+}
+XTime end;
+XTime_GetTime(&end);
+elapsedCounts = end - start;
+\end{lstlisting}
+
 
 \subsection{FreeRTOS Scheduler Configuration and Task Scheduling}
 \label{subsec:freertos-scheduling}
@@ -317,7 +363,7 @@ hardware interval scales with the clock. They are not measurements at 650 MHz,
 and memory access and processor polling may not scale accordingly.
 
 A plot was created with trend lines for the measured and normalized execution times,
-shown in \cref{fig:speedup-plot}.
+shown in \cref{fig:speedup-plot}. It visualizes the potential speedup of the hardware implementation after clock normalization, and shows that the larger the input, the greater the speedup.
 
 \begin{figure}[H]
     \centering

@@ -11,14 +11,7 @@ each stage of processing is implemented as a separate filter, allowing
 concurrent processing and modular error handling. Furthermore, this reduces
 interdependencies between components, making potential future processing stages
 easier to integrate, since each stage only depends on the output of the
-previous stage.
-
-In terms of the Two-Part Architecture Model, which separates an event-controlled
-part from a continuous processing part, the pipeline only corresponds to the
-event-controlled part, as it reacts to incoming messages. The system has no
-continuous, time-driven processing, since message input is outside the
-project's scope. For this reason the model is not applied further, as described
-in \cref{subsec:methodology:codesign}.
+previous stage.S
 
 The following sections present the hardware deployment, the abstract structure
 and behaviour, and a software-only alternative for comparison.
