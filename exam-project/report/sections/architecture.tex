@@ -1,13 +1,3 @@
-% TODO: Explain tradeoff here
-% - Consideration: Software-only/Hardware-accelerated
-% - Implementation complexity: Lower/Higher
-% - FPGA resource usage: None for algorithm/Required
-% - Processor workload: Higher	Lower for offloaded computation
-% - Communication overhead: Lower/Higher
-% - Potential computational performance: Processor-dependent/Accelerator-dependent
-% TODO: Mention how our architecture relates to the two part architecture model.
-% TODO: Explain use of abstract os package
-
 \chapter{Architecture}
 Each SecretMessage passes through decoding and validation before the
 SecretAlgorithm extracts the SecretCode. These stages prepare the message and
@@ -17,13 +7,17 @@ acceleration. To improve efficiency, it processes messages concurrently
 whenever possible.
 
 To achieve this, the solution will use a pipes and filters architecture, where
-each stage of processing is implemented as a separate filter connected by
-pipes. This allows for concurrent processing and modular error handling,
-ensuring that each stage can operate independently and report issues as they
-arise. Further more the pipes and filters pattern reduces the interdependencies
-between components, since each component only needs to know who to pass its
-output to. This will allow for potential future additions to the processing
-stages without requiring significant changes to the existing components.
+each stage of processing is implemented as a separate filter, allowing
+concurrent processing and modular error handling. Furthermore, this reduces
+interdependencies between components, making potential future processing stages
+easier to integrate, since each stage only depends on the output of the
+previous stage.
+
+This setup reflects the Event-Controlled Part of the two-part architecture
+model, as it reacts to incoming messages. Since the input communication
+protocol is outside the project's scope, the system does not implement
+time-driven control loops for continuous input processing, although such loops
+could be added if needed in the future.
 
 The following sections present the hardware deployment, the abstract structure
 and behaviour, and a software-only alternative for comparison.
@@ -72,15 +66,33 @@ components.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/software-deployment.pdf}
+    \includegraphics[width=0.65\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/software-deployment.pdf}
     \caption{Software-only alternative deployment.}
     \label{fig:deployment-software}
 \end{figure}
 
-Both architectures are meant to test the same algorithm implementation, but the
-hardware-accelerated version aims to improve performance by offloading the
-computationally intensive part to dedicated hardware.
+The deployments use the same word-frequency algorithm, with similar software
+and hardware implementations. Table~\ref{tab:architecture-tradeoffs} summarizes
+their main trade-offs.
 
-This solution is built to support identical hardware and software
-implementations of the algorithm, as well as concurrent processing and cleaning
-of multiple SecretMessages.
+\begin{table}[H]
+    \centering
+    \caption{Trade-offs between software-only and hardware-accelerated deployments.}
+    \label{tab:architecture-tradeoffs}
+    \small
+    \begin{tabularx}{\textwidth}{p{0.22\textwidth}XX}
+        \toprule
+        \textbf{Aspect}           & \textbf{Software-only}            & \textbf{Hardware-accelerated}                     \\
+        \midrule
+        Implementation complexity & Lower, algorithm runs as software & Higher, HLS synthesis and IP integration required \\
+        ARM workload              & ARM runs the algorithm            & Algorithm computation is offloaded to the FPGA    \\
+        Communication overhead    & Lower, no accelerator interface   & Higher, control and memory transfers required     \\
+        Performance potential     & Depends on ARM performance        & Depends on accelerator and communication costs    \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Hardware offloading can reduce ARM computation, but adds implementation and
+communication overhead. It improves performance only when the saved computation
+outweighs these costs. Measured results are discussed in
+\cref{sec:realization:performance-comparison}.
