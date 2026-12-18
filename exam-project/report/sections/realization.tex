@@ -171,7 +171,10 @@ processing times, and \cref{fig:zybo-setup} shows the test setup.
     \label{fig:zybo-setup}
 \end{figure}
 
-The main file used to test the implementations is \texttt{main.cpp}, which contains the test cases and the main function that runs them including the setup of the FreeRTOS scheduler and tasks. The listings\ref{lst:main-code}  show the main function.
+The main file used to test the implementations is \texttt{main.cpp}, which
+contains the test cases and the main function that runs them including the
+setup of the FreeRTOS scheduler and tasks. The listings\ref{lst:main-code} show
+the main function.
 
 \begin{lstlisting}[
         language=C++,
@@ -215,7 +218,8 @@ communication.receiveRequest(
     cppcodec::base64_rfc4648::encode(message3));
 \end{lstlisting}
 
-Running the error handling test cases produced the following output in the SDK console, shown in \cref{fig:sdk-error-results}.
+Running the error handling test cases produced the following output in the SDK
+console, shown in \cref{fig:sdk-error-results}.
 
 \begin{figure}[H]
     \centering
@@ -225,19 +229,29 @@ Running the error handling test cases produced the following output in the SDK c
 \end{figure}
 
 \section{Performance comparison}\label{sec:realization:performance-comparison}
-The processor timer measures the software word-frequency algorithm and the
-hardware interval from accelerator start to observed completion. The hardware
-interval includes memory accesses during execution, but excludes buffer, Base64
-decoding and serial output.
+Elapsed time is measured with the processor's \texttt{XTime} counter.
+\texttt{XTime\_GetTime} reads the counter before and after each operation, and
+the difference is converted to milliseconds:
+\[
+    t_{\mathrm{ms}} =
+    \frac{(t_{\mathrm{end}} - t_{\mathrm{start}}) \cdot 1000}
+    {f_{\mathrm{timer}}}.
+\]
+Here, \(f_{\mathrm{timer}}\) is \texttt{COUNTS\_PER\_SECOND}.
 
-The measured factor compares the software and hardware clock speeds: for the
-100 MHz hardware implementation it is
+Software timing covers only the word-frequency call. Buffer preparation and
+result handling are excluded. Hardware timing runs from accelerator launch to
+observed completion, including accelerator execution, memory accesses, and
+processor polling. Buffer/cache preparation and register setup happen before
+timing, cache invalidation and result handling happen afterward. Base64
+decoding and serial output are excluded from both.
+
+The factor compares software time with hardware time at 100 MHz:
 \[
     \text{Factor} = \frac{t_{\mathrm{sw}}}{t_{\mathrm{hw,100}}},
 \]
-where a value of 1.0 would mean equal throughput. To compare both
-implementations at the same relative clock speed, the hardware time is scaled
-from 100 MHz to the processor's 650 MHz clock:
+where 1.0 means equal execution times. Normalized hardware time estimates
+operation at the processor's 650 MHz clock:
 \[
     t_{\mathrm{hw,650}} = t_{\mathrm{hw,100}}
     \frac{100}{650},
@@ -245,9 +259,9 @@ from 100 MHz to the processor's 650 MHz clock:
     \text{Normalized factor} =
     \frac{t_{\mathrm{sw}}}{t_{\mathrm{hw,650}}}.
 \]
-This clock normalization is theoretical, not measured: only the 100 MHz
-hardware execution time was measured, and the estimate assumes the entire
-hardware interval scales with clock frequency.
+The normalized values are theoretical, not measured. They assume the entire
+hardware interval scales with clock frequency, though memory access and
+processor polling may not scale accordingly.
 
 \begin{table}[H]
     \centering
