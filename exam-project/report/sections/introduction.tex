@@ -1,6 +1,3 @@
-% TODO: Remove security assumptions from the introduction
-% TODO: Make clear that this is not encryption, but ciphering
-
 \chapter{Introduction}
 This report documents the development and methodology of the project `The
 Enigma 2.0', a hardware accelerated cipher device that decodes `SecretMessages'
@@ -33,16 +30,18 @@ priority.
     SecretMessage as the SecretCode. It will do so by receiving a SecretMessage,
     decoding it and returning the most frequent word as the SecretCode using a word
     frequency algorithm, the SecretAlgorithm. In the interest of improving
-    performance, the system will be able to handle two identical implementations of
-    the most frequent word algorithm, one running in software and one running in
-    hardware. The performance of both implementations will be compared to evaluate
-    the performance gains of hardware acceleration in this context. A high-level
-    domain overview can be seen in figure~\ref{fig:domain-model}
+    performance, the system will compare identical implementations of the most
+    frequent word algorithm, running in software and hardware, to evaluate the
+    performance gains of hardware acceleration in this context. A high-level domain
+    overview can be seen in figure~\ref{fig:domain-model}
     \section{Scope}
     The project measures performance by comparing the execution times of the
-    hardware and software implementations. Message input and result delivery are treated abstractly, and a specific communication
-    protocol is excluded because the focus is the algorithm and its performance
-    rather than message transmission.
+    hardware and software implementations. Message input and result delivery are
+    treated abstractly, and a specific communication protocol is excluded because
+    the focus is the algorithm and its performance rather than message
+    transmission. This is a ciphering system rather than an encryption system, as
+    it focuses on obscuring the message rather than providing cryptographic
+    security.
 \end{minipage}\hfill
 \begin{minipage}[t]{0.32\textwidth}
     \vspace{0.2pt}
