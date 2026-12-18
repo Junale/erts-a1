@@ -1,71 +1,186 @@
-
-% TODO: Add references to methodology literature and UML standards. Make sure to use actual papers.
-% TODO: Figure out what specialised profile in uml is and it was not necessary for our project
-% TODO: Discuss mermaid as a tool and mention that mermaid is not directly a uml tool, but a diagramming tool.
-% TODO: Explain how the methodology describes hardware/software codesign and verification.
-% TODO: Mention that we will use the two part architecture model
-
 \chapter{Methodology}
-This chapter will describe the methodology used in the project composed by: the
-process, the modeling methodology and the tools used along with the rationale
-for the choices.
+
+This chapter describes the methodology used in the project, including
+the development process, modelling approach, realization strategy
+and tools. The methodology is based on established approaches for
+embedded system development and hardware/software co-design, but is
+adapted to the scope and complexity of the project.
 
 \section{Process}
-The process of the project was clearly specified early in the project in order
-to ensure proper engineering workflows were utilized. This aims to reduce error
-and, in extension, time consumption of the project. The phases are as follows:
+
+The development process was defined early in the project to establish
+a structured workflow and ensure that the system was progressively
+refined from its initial specification towards implementation.
+
+The process is inspired by model-based development methodologies
+for embedded systems. Bjerge \cite{bjerge-uml-codesign} describes a UML-based
+hardware/software co-design methodology in which the system is
+progressively refined through analysis and design activities.
+
+Based on those principles, the project adopts a simplified
+top-down development process consisting of the following phases:
 
 \begin{enumerate}
-    \item \textbf{Project specification:} The goal and scope were clarified at an abstract level using a domain model.
-    \item \textbf{Requirement specification:} The goal was detailed as functional and non-functional requirements.
-    \item \textbf{Architecture:} The system structure, behavior and hardware/software deployments were specified.
-    \item \textbf{Design:} The architecture was refined into a detailed design of components and interactions.
-    \item \textbf{Realization:} The hardware and software were implemented and tested.
-    \item \textbf{Discussion:} The strengths, weaknesses and possible improvements of the project was reflected upon.
+  \item \textbf{Project specification:}
+        The goal and scope of the system were clarified at an abstract
+        level using a domain model.
+
+  \item \textbf{Requirement specification:}
+        The system's expected functionality and quality attributes
+        were specified through functional and non-functional
+        requirements.
+
+  \item \textbf{Architecture:}
+        The system structure, behaviour and hardware/software
+        deployment were specified. Alternative hardware/software
+        architectures were considered.
+
+  \item \textbf{Design:}
+        The selected architecture was refined into a more detailed
+        design, describing components and their interactions.
+
+  \item \textbf{Realization:}
+        The hardware and software components were implemented,
+        integrated and tested.
+
+  \item \textbf{Discussion:}
+        The results were evaluated against the requirements.
+        Strengths, limitations and possible improvements were
+        identified.
 \end{enumerate}
 
-This process implements a top-down approach to realizing the project and allows
-for a gradual increase of fidelity in each phase of the project. This aims to
-catch errors in logic or feasibility early on in the project to reduce time
-spent mitigations/refactoring of errors.
+The top-down approach allows the system to be described at
+increasing levels of detail. By establishing requirements and
+architecture before implementation, potential design and
+feasibility issues can be identified before significant
+implementation effort is invested. The process is adapted to
+the project rather than intended as a complete industrial
+development methodology.
 
 \section{Pre-realization: Modeling}
-The project utilizes UML diagrams without a specialized profile to visualize
-the proposed solution to aid in understanding of the project but also to
-clarify potential logical errors in the pre-realization phases of the project.
 
-UML was chosen for it's industry standardization and wide adoption in the
-software engineering community, providing common understanding of the diagrams
-and their semantics, enabling efficient communication of the proposed solution.
-Used diagrams are:
+The project uses UML diagrams to describe the system during the
+pre-realization phases. UML was selected because it provides a
+standardized modelling language for representing structural and
+behavioural aspects of software systems. The UML specification
+published by the Object Management Group defines the modelling
+elements and notation used in UML \cite{uml251}.
+
+The use of UML for embedded hardware/software co-design is also
+demonstrated in existing research. Bjerge \cite{bjerge-uml-codesign}
+describes how UML can be used to represent the architecture of
+embedded systems containing both hardware and software
+components.
+
+The project uses a subset of UML diagrams, selected according
+to their relevance to the system:
+
 \begin{itemize}
-    \item \textbf{Use Case Diagram:} Used in the Requirement phase to give context to the actors usage of the system.
-    \item \textbf{Component Diagram:} Used in architecture as an abstract structural diagram.
-    \item \textbf{Activity Diagram:} Used in architecture as a behavioral diagram.
-    \item \textbf{Deployment Diagram:} Used in architecture to compare the hardware-accelerated and software-only deployments, as well as hardware/software codesign.
-    \item \textbf{Class Diagram:} Used for the domain model in project specification and as a detailed structural diagram in design.
-    \item \textbf{Sequence Diagram:} Used in design as a detailed interaction diagram.
+  \item \textbf{Use Case Diagram:}
+        Used in the requirement phase to describe the system's
+        actors and their interactions with the system.
+
+  \item \textbf{Component Diagram:}
+        Used in the architecture phase to describe the system's
+        main components and their relationships.
+
+  \item \textbf{Activity Diagram:}
+        Used to describe the system's behaviour and processing
+        workflow.
+
+  \item \textbf{Deployment Diagram:}
+        Used to illustrate the hardware/software deployment and
+        compare the software-only and hardware-accelerated
+        architectures.
+
+  \item \textbf{Class Diagram:}
+        Used for the domain model during project specification
+        and for describing the detailed software structure
+        during design.
+
+  \item \textbf{Sequence Diagram:}
+        Used during design to describe interactions and
+        communication between system components.
 \end{itemize}
 
+The project does not use a specialised UML profile. The
+project primarily uses its models to communicate system
+structure, behaviour and hardware/software partitioning.
+Detailed timing and performance evaluation is instead
+performed using implementation measurements and HLS synthesis
+reports. Therefore, standard UML modelling elements were
+considered sufficient for the project's scope.
+
+\subsection{Hardware/software co-design}
+
+The project follows a hardware/software co-design approach,
+where hardware and software components are considered together
+during system design. This is necessary because the functionality
+assigned to the FPGA affects the software architecture,
+component interfaces and overall system deployment.
+
+The UML component and deployment diagrams are used to describe
+the partitioning of functionality between the ARM processor
+and the FPGA. The component diagram represents the system's
+logical structure, while the deployment diagram illustrates
+where the components are executed.
+
+The Two-Part Architecture Model was considered in relation
+to the project. However, the architecture is represented
+directly through the UML component and deployment models,
+which were considered sufficient for describing the
+hardware/software partitioning and interactions required
+in this project. The project therefore does not claim
+to implement the Two-Part Architecture Model as a formal
+architectural method.
+
 \section{Realization}
-The realization is broken down into 3 sub-phases:
+
+The realization follows a bottom-up approach and is divided
+into three sub-phases:
+
 \begin{enumerate}
-    \item Realization of the HLS IP-core
-    \item Realization of the PSoC/FPGA design
-    \item Realization of the Software
+  \item Realization of the HLS IP-core.
+  \item Realization of the PSoC/FPGA design.
+  \item Realization of the software.
 \end{enumerate}
 
-This is a Bottom-Up approach where the most critical component, the HLS
-IP-core, was created first in order to quickly encounter possible feasibility
-problems. Next the PSoC design in order to get concrete interfaces to the
-Hardware accelerated components (SecretAlgorithm). Lastly the software to
-complete the realization.
+The HLS IP-core was implemented first because it represents
+the most critical hardware component of the system. Developing
+it early made it possible to investigate the feasibility of
+the hardware implementation and identify potential constraints
+before integrating it into the complete platform.
 
-The synthesis report and board tests are used to assess the hardware
-implementation and compare its performance with software.
+After the IP-core was developed, it was integrated into the
+PSoC/FPGA design to establish the interfaces between the
+hardware accelerator and the processor. Finally, the software
+was implemented to complete the system integration.
+
+High-Level Synthesis enables hardware implementations to
+be developed from higher-level descriptions and translated
+into synthesizable hardware. In this project,
+the HLS synthesis reports are used to evaluate the hardware
+implementation, while board tests are used to verify the
+integrated system and compare the software and hardware
+implementations.
 
 \section{Modeling tool and rationale}
 
-In order to create the UML diagrams the code-to-diagram tool Mermaid was
-utilized. Mermaid was chosen for the developer friendly workflow, although some
-diagrams adapt UML notation to the tool's capabilities.
+Mermaid was used to create the diagrams in the project.
+Mermaid is a text-based diagramming tool that generates
+diagrams from textual definitions \cite{mermaid}. It was
+selected because of its developer-friendly workflow and
+because diagrams can be maintained as text alongside
+the project documentation and source code.
+
+It is important to note that Mermaid is not a dedicated
+UML modelling environment. Although it supports several
+diagram types and UML-like notation, it does not provide
+the full semantic modelling and validation capabilities
+of specialised UML tools. Some diagrams therefore adapt
+UML notation to the capabilities of Mermaid.
+
+Consequently, the diagrams are primarily used for
+architectural communication and documentation rather
+than formal model validation. This limitation was
+considered acceptable for the scope of the project.
