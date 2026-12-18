@@ -101,6 +101,13 @@ ordering in the processing pipeline, may introduce a bottleneck that limits the
 full parallel execution of the algorithm. This could potentially hinder the
 performance gains expected from hardware acceleration.
 
+Although preemptive scheduling is enabled, the implementation does
+not establish formal real-time guarantees. No complete worst-case
+execution-time analysis or deadline-based schedulability analysis
+is performed. Therefore, the system demonstrates the use of an RTOS
+scheduling mechanism, but its ability to meet defined real-time
+deadlines has not been formally verified.
+
 \section{Future work}
 Future work would involve further testing and validation of the hardware
 implementation to confirm its performance benefits over the software
