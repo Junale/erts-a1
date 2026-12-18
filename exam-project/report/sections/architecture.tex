@@ -1,4 +1,4 @@
-\chapter{Architecture}
+\chapter{Architecture}\label{ch:architecture}
 Each SecretMessage passes through decoding and validation before the
 SecretAlgorithm extracts the SecretCode. These stages prepare the message and
 report any errors or inconsistencies. The architecture supports software and
@@ -13,11 +13,12 @@ interdependencies between components, making potential future processing stages
 easier to integrate, since each stage only depends on the output of the
 previous stage.
 
-This setup reflects the Event-Controlled Part of the two-part architecture
-model, as it reacts to incoming messages. Since the input communication
-protocol is outside the project's scope, the system does not implement
-time-driven control loops for continuous input processing, although such loops
-could be added if needed in the future.
+In terms of the Two-Part Architecture Model, which separates an event-controlled
+part from a continuous processing part, the pipeline only corresponds to the
+event-controlled part, as it reacts to incoming messages. The system has no
+continuous, time-driven processing, since message input is outside the
+project's scope. For this reason the model is not applied further, as described
+in \cref{subsec:methodology:codesign}.
 
 The following sections present the hardware deployment, the abstract structure
 and behaviour, and a software-only alternative for comparison.

@@ -94,7 +94,7 @@ Synthesis was then run, producing the report shown in
     \label{fig:synthesis-report}
 \end{figure}
 
-The synthesis report targets the Zynq XC7Z010 device and estimates an clock
+The synthesis report targets the Zynq XC7Z010 device and estimates a clock
 period of 8.75~ns, below the 10~ns target. The latency and interval are
 reported as unknown, and no loop type is identified in the summary. The
 implementation uses 4 of 120 BRAM blocks (3.3\%), no DSP48E blocks, 7,908 of
@@ -201,7 +201,7 @@ processing times, and \cref{fig:zybo-setup} shows the test setup.
 
 The main file used to test the implementations is \texttt{main.cpp}, which
 contains the test cases and the main function that runs them including the
-setup of the FreeRTOS scheduler and tasks. The listings\ref{lst:main-code} show
+setup of the FreeRTOS scheduler and tasks. \Cref{lst:main-code} shows
 the main function.
 
 \begin{lstlisting}[
@@ -224,7 +224,7 @@ for (const std::string &message : messages)
 \end{lstlisting}
 
 \subsection{Error handling test cases}\label{sec:realization:error-handling-cases}
-In order to test the error handling of the implementations, and to ensure that the system behaves correctly according to the requirements, an alternative main function was created that sends invalid requests to the system in order to test the error handling of the implementations. The listings\ref{lst:main-error-code}  show the main function that is implemented in \texttt{main\_error\_cases.cpp}.
+In order to test the error handling of the implementations, and to ensure that the system behaves correctly according to the requirements, an alternative main function was created that sends invalid requests to the system in order to test the error handling of the implementations. \Cref{lst:main-error-code} shows the main function that is implemented in \texttt{main\_error\_cases.cpp}.
 
 \begin{lstlisting}[
         language=C++,
@@ -316,12 +316,12 @@ $3.236\times$ the software execution speed. These estimates assume the entire
 hardware interval scales with the clock. They are not measurements at 650 MHz,
 and memory access and processor polling may not scale accordingly.
 
-A plot was created with trend lines for the measured and normalized speedups,
+A plot was created with trend lines for the measured and normalized execution times,
 shown in \cref{fig:speedup-plot}.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth,height=0.65\textheight,keepaspectratio]{figures/speedup_plot.png}
-    \caption{Measured and normalized speedups for the three requests.}
+    \caption{Measured and normalized execution times for the three requests.}
     \label{fig:speedup-plot}
 \end{figure}

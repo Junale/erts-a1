@@ -11,62 +11,64 @@ in the report.
 
 \begin{longtable}{|p{0.24\textwidth}|p{0.22\textwidth}|p{0.44\textwidth}|}
     \caption{Functional and non-functional requirements assessment}
-    \label{tab:requirements_assessment}                                                                                     \\
+    \label{tab:requirements_assessment}                                                                                      \\
     \hline
-    \textbf{Requirement}                        & \textbf{Assessment}        & \textbf{Evidence}                            \\
+    \textbf{Requirement}                        & \textbf{Assessment}         & \textbf{Evidence}                            \\
     \hline
     \endfirsthead
 
     \hline
-    \textbf{Requirement}                        & \textbf{Assessment}        & \textbf{Evidence}                            \\
+    \textbf{Requirement}                        & \textbf{Assessment}         & \textbf{Evidence}                            \\
     \hline
     \endhead
 
     \hline
-    \multicolumn{3}{r}{\textit{Continued on next page}}                                                                     \\
+    \multicolumn{3}{r}{\textit{Continued on next page}}                                                                      \\
     \endfoot
 
     \hline
     \endlastfoot
 
-    FR-01: Accept Base64 input                  & Met                        & Design and realization. Testing showcased in
-    section~\ref{sec:realization:board-testing}                                                                             \\ \hline
+    FR-01: Accept Base64 input                  & Met                         & Design and realization. Testing showcased in
+    section~\ref{sec:realization:board-testing}                                                                              \\ \hline
 
-    FR-02: Decode and reject invalid Base64     & Met                        & Decoder design. Test cases
-    showcased in section~\ref{sec:realization:error-handling-cases}                                                         \\ \hline
+    FR-02: Decode and reject invalid Base64     & Met                         & Decoder design. Test cases
+    showcased in section~\ref{sec:realization:error-handling-cases}                                                          \\ \hline
 
-    FR-03: Software and hardware processing     & Met                        & Both implementations are
-    functional. Testing showcased in section~\ref{sec:realization:board-testing}                                            \\
+    FR-03: Software and hardware processing     & Met                         & Both implementations are
+    functional. Testing showcased in section~\ref{sec:realization:board-testing}                                             \\
     \hline
 
-    FR-04: Find most frequent word              & Met                        & Three reported test cases. Showcased in
-    section~\ref{sec:realization:board-testing}                                                                             \\ \hline
+    FR-04: Find most frequent word              & Met                         & Three reported test cases. Showcased in
+    section~\ref{sec:realization:board-testing}                                                                              \\ \hline
 
-    FR-05: Return SecretCode                    & Met                        & Three reported test cases. Showcased in
-    section~\ref{sec:realization:board-testing}                                                                             \\ \hline
+    FR-05: Return SecretCode                    & Met                         & Three reported test cases. Showcased in
+    section~\ref{sec:realization:board-testing}                                                                              \\ \hline
 
-    FR-06: Handle empty input and ties          & Met                        & Error-handling design and
-    realization. See section~\ref{sec:realization:error-handling-cases}                                                     \\ \hline
+    FR-06: Handle empty input and ties          & Met                         & Error-handling design and
+    realization. See section~\ref{sec:realization:error-handling-cases}                                                      \\ \hline
 
-    NFR-01: ARM and FPGA implementations        & Met                        & ZYBO deployment. Described in the
-    realization section.                                                                                                    \\ \hline
+    NFR-01: ARM and FPGA implementations        & Met                         & ZYBO deployment. Described in the
+    realization section.                                                                                                     \\ \hline
 
     NFR-02: Hardware faster than software       & Not met in measured tests;
     conditionally estimated after normalization & Performance comparison
-    section~\ref{sec:realization:performance-comparison}                                                                    \\ \hline
+    section~\ref{sec:realization:performance-comparison}                                                                     \\ \hline
 
-    NFR-03: Identical results                   & Met                        & Board tests showcases same result for both
-    implementations. See section~\ref{sec:realization:board-testing}.                                                       \\ \hline
+    NFR-03: Identical results                   & Met                         & Board tests showcases same result for both
+    implementations. See section~\ref{sec:realization:board-testing}.                                                        \\ \hline
 
-    NFR-04: Identical word rules                & Met                        & Shared algorithm specification as
-    specified in the realization of HLS and Software implementation                                                         \\ \hline
+    NFR-04: Identical word rules                & Met                         & Shared algorithm specification as
+    specified in the realization of HLS and Software implementation                                                          \\ \hline
 
-    NFR-05: Measurement boundaries              & Met                        & HardwareRequestMethod and
-    SoftwareRequestMethod. Explained in realization. See source code for more
-    details.                                                                                                                \\ \hline
+    NFR-05: Measurement boundaries              & Partially met               & Base64 decoding and message
+    transfer are excluded. Cache maintenance and register setup for the accelerator
+    happen outside the timed interval. See
+    section~\ref{sec:realization:performance-comparison}                                                                     \\ \hline
 
-    NFR-06: Concurrent processing               & Met                        & Pipeline and Active Object design. Along
-    with the use of FreeRTOS.                                                                                               \\ \hline
+    NFR-06: Concurrent processing               & Met by design, not measured & Pipeline and
+    Active Object design. Along with the use of FreeRTOS. Concurrent throughput was
+    not measured.                                                                                                            \\ \hline
 \end{longtable}
 
 \section{Strengths and weaknesses}
@@ -76,8 +78,7 @@ deployment on the ZYBO board. The design and implementation of the pipeline
 architecture allows for concurrent processing, which is a significant strength
 in terms of performance. Use of the Active Object pattern eases
 hardware/software codesign by managing communication between the software and
-the hardware-accelerated components and the system showcases performance
-benefits of hardware acceleration for specific tasks.
+the hardware-accelerated components.
 
 A potential security advantage is that the HLS IP core may be harder to
 reverse-engineer than the ARM software implementation. ARM software can be
@@ -89,24 +90,26 @@ still be analyzed or modified, and this project does not assess its resistance
 to reverse engineering or tampering.
 
 However, there are also weaknesses that need to be addressed. Due to the
-projects test setup, comparison between the hardware and software
+project's test setup, comparison between the hardware and software
 implementations at the same clock frequency was not performed. Hardware is
 reasoned to be faster after clock normalization, but this has not been
-empirically verified. Additionally, extensive systematic performance evaluation
-such as measuring latency, throughput, and resource usage is necessary to draw
-concrete conclusions.
+empirically verified. Furthermore, the HLS synthesis report estimates a clock
+period of 8.75~ns, corresponding to a maximum frequency of approximately
+114~MHz, so the accelerator cannot run at the processor's 650~MHz. The
+normalized values are therefore a theoretical upper bound. Additionally,
+extensive systematic performance evaluation such as measuring latency,
+throughput, and resource usage is necessary to draw concrete conclusions.
 
 Furthermore, the Active Object pattern, while effective for controlling
 ordering in the processing pipeline, may introduce a bottleneck that limits the
 full parallel execution of the algorithm. This could potentially hinder the
 performance gains expected from hardware acceleration.
 
-Although preemptive scheduling is enabled, the implementation does
-not establish formal real-time guarantees. No complete worst-case
-execution-time analysis or deadline-based schedulability analysis
-is performed. Therefore, the system demonstrates the use of an RTOS
-scheduling mechanism, but its ability to meet defined real-time
-deadlines has not been formally verified.
+Although preemptive scheduling is enabled, the implementation does not
+establish formal real-time guarantees. No complete worst-case execution-time
+analysis or deadline-based schedulability analysis is performed. Therefore, the
+system demonstrates the use of an RTOS scheduling mechanism, but its ability to
+meet defined real-time deadlines has not been formally verified.
 
 \section{Future work}
 Future work would involve further testing and validation of the hardware
@@ -116,7 +119,7 @@ inputs to evaluate the scalability and robustness of the system. Here latency,
 throughput, and concurrency capacity should be measured and evaluated to
 determine the effectiveness of the system.
 
-Further more, the hls implementation could be optimized to improve performance
+Furthermore, the HLS implementation could be optimized to improve performance
 and reduce resource usage. This could involve exploring different optimization
 techniques and configurations to enhance the efficiency of the hardware
 accelerator.

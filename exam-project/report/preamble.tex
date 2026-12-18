@@ -100,8 +100,17 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small The Enigma 2.0: Hardware Accelerated Cipher Device}
-\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small\nouppercase{\chapterheader}}
 \fancyfoot[C]{\thepage}
+
+% Marks issued just before a page-breaking longtable are discarded, which left
+% the previous chapter in the header. Track the current chapter globally instead.
+\newcommand{\chapterheader}{\leftmark}
+\let\originalchaptermark\chaptermark
+\renewcommand{\chaptermark}[1]{%
+    \originalchaptermark{#1}%
+    \gdef\chapterheader{\chaptername\ \thechapter.\ #1}%
+}
 
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0pt}

@@ -2,13 +2,13 @@
 To support concurrency, the Pipes and Filters design pattern is employed, so
 independent processing execution of computationally intensive tasks can happen
 in parallel. This allows for modular error handling, ensuring that each stage
-can operate independently and report issues as they arise. Further more the
+can operate independently and report issues as they arise. Furthermore, the
 pipes and filters pattern reduces the interdependencies between components,
 since each component only needs to know who to pass its output to. This will
 allow for potential future additions to the processing stages without requiring
 significant changes to the existing components.
 
-Further more the project uses a single hardware-accelerated algorithm
+Furthermore, the project uses a single hardware-accelerated algorithm
 implementation, which is accessed through a common interface. This introduces a
 concurrency bottleneck, and potentially race conditions, so the Active Object
 pattern is used to separate algorithm execution from message processing. This
@@ -45,9 +45,9 @@ Figure~\ref{fig:pipes-filters-sequence}, follows a message through the
 pipeline. The request ID accompanies the message so results can be associated
 with the original request.
 
-A small note on the diagrams "Synchronizarion sequence..." marks the point
+A small note on the diagrams "Synchronous sequence..." marks the point
 where the message is passed from the asynchronous pipeline to the synchronous
-algorithm execution. This parts will be shown in the later Active Object
+algorithm execution. This part will be shown in the later Active Object
 section and is abstracted away in the pipes and filters sequence diagram. The
 result of the algorithm execution is passed back to the pipeline through the
 ResultPipe and the pipeline continues.
