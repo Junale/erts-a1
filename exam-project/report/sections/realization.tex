@@ -1,13 +1,4 @@
 
-% TODO: Mention that testing is limited but this is not in scope of the course.
-% TODO: Explain test bench:
-% - Which test cases were used.
-% - What was simulated.
-% - Whether the results matched the expected output.
-% - How edge cases were verified.
-% - Whether the HLS model was validated against the software implementation.
-% TODO: Explain that clock normalization theoretical and not meassured.
-% TODO: Insert snippets for how the algorithm was implemented in HLS and software.
 \chapter{Realization}
 This chapter describes the realization of the project, including the setup of
 the hardware and software implementations, testing on the ZYBO board, and
@@ -24,8 +15,8 @@ characters per word. The HLS implementation expects the input string to already
 be decoded from Base64 and to already be validated.
 
 The algorithm counts occurrences by comparing each word with every other word.
-The following excerpt also detects repeated occurrences so that each winning
-word is returned only once:
+It skips words already encountered and collects every word tied for the highest
+frequency. The following excerpt shows the comparison and duplicate check:
 
 \begin{lstlisting}[
         language=C++,
@@ -34,19 +25,65 @@ word is returned only once:
     ]
     for (int j = 0; j < word_count; ++j)
     {
-            if (same_word(words[i], words[j]))
+        if (same_word(words[i], words[j]))
+        {
+            ++count;
+            if (j < i)
             {
-                    ++count;
-                    if (j < i)
-                    {
-                            first_occurrence = false;
-                        }
-                }
+                first_occurrence = false;
+            }
         }
+    }
+    if (!first_occurrence)
+    {
+        continue;
+    }
+    if (count > *best_count)
+    {
+        *best_count = count;
+        *winner_count = 0;
+    }
+    if (count == *best_count)
+    {
+        for (int k = 0; k < SIMPLE_WORD_SIZE; ++k)
+        {
+            best_words[*winner_count][k] = words[i][k];
+        }
+        ++*winner_count;
+    }
 \end{lstlisting}
 
 The function returns the most frequent words and their frequency. Its HLS
 interfaces use AXI for memory access and AXI-Lite for control.
+
+The HLS C++ testbench calls the function with one sample input. It expects
+\texttt{hello} to be the sole winner, with a maximum frequency of three; the
+test reports success only if these results match:
+
+\begin{lstlisting}[
+        language=C++,
+        caption={Sample input and pass condition in the HLS testbench.},
+        label={lst:hls-testbench}
+    ]
+    char text[SIMPLE_MAX_TEXT] =
+        "hello world hello FPGA world hello";
+    char best_words[SIMPLE_MAX_WORDS][SIMPLE_WORD_SIZE] = {};
+    int winner_count = 0;
+    int best_count = 0;
+    int length = strlen(text);
+    word_frequency_simple(text, length, best_words,
+                          &winner_count, &best_count);
+    bool passed = (winner_count == 1 &&
+                   best_count == 3 &&
+                   strcmp(best_words[0], "hello") == 0);
+\end{lstlisting}
+
+This testbench exercises the C++ model with a single ordinary input; it does
+not itself test edge cases or compare the HLS model directly against the
+software implementation. Edge cases are covered by tests of the complete
+system. Testing the HLS function in isolation is limited to this focused
+testbench, as broader standalone verification was outside the scope of the
+course.
 
 Synthesis was then run, producing the report shown in
 \cref{fig:synthesis-report}.
@@ -84,21 +121,36 @@ generated, and the hardware was exported. The project was set up in the Xilinx
 SDK and connected to the ZYBO over a serial connection.
 
 \section{Software implementation}
-The C++ software uses FreeRTOS tasks as threads for the processing stages. The
-decoder and result pipes each contain three filter instances. When a request
-reaches either pipe, an instance is selected in turn and \texttt{xTaskCreate}
-starts a task to run it. Each task deletes itself after processing its request.
-The number of filter instances does not limit the number of tasks that may be
-created.
+Instead of an abstract OS package, FreeRTOS is used and its task API is used
+directly for the processing stages. A FreeRTOS task is, similar to a thread, an
+independently schedulable unit of execution. The decoder and result pipes each
+contain an arbitrary number of filter instances, in this case three. For every
+incoming request, the pipe selects an instance in round-robin order and uses
+\texttt{xTaskCreate} to create a FreeRTOS task to process it. Each task calls
+the selected filter and deletes itself when it finishes.
 
 Software and hardware algorithm requests are placed in an activation queue and
 executed sequentially by a separate scheduler task. This separates message
 processing from algorithm execution. Request IDs associate results with their
 messages, and a mutex protects response output.
 
-Both requests share input preparation and result handling. The software request
-calls the HLS C++ function compiled for the ARM processor, whereas the hardware
-request invokes the synthesized IP core. The two paths use separate buffers.
+Both requests share input preparation and result handling. The software and
+hardware implementations use the same word-frequency algorithm, implemented
+separately for the ARM processor and HLS. The software request runs its
+implementation as follows:
+
+\begin{lstlisting}[
+        language=C++,
+        caption={Calling the software word-frequency implementation.},
+        label={lst:software-call}
+    ]
+    word_frequency_simple(buffer.text, length, buffer.bestWords,
+                          &buffer.winnerCount, &buffer.bestCount);
+\end{lstlisting}
+
+The hardware request invokes the synthesized IP core. The two paths use
+separate buffers, but the same algorithm. Please see the source code for
+details.
 
 \section{Board testing and results}\label{sec:realization:board-testing}
 The program was run with several different strings to check that it produced
@@ -140,6 +192,9 @@ from 100 MHz to the processor's 650 MHz clock:
     \text{Normalized factor} =
     \frac{t_{\mathrm{sw}}}{t_{\mathrm{hw,650}}}.
 \]
+This clock normalization is theoretical, not measured: only the 100 MHz
+hardware execution time was measured, and the estimate assumes the entire
+hardware interval scales with clock frequency.
 
 \begin{table}[H]
     \centering
