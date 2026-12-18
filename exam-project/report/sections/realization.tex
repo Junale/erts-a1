@@ -171,6 +171,59 @@ processing times, and \cref{fig:zybo-setup} shows the test setup.
     \label{fig:zybo-setup}
 \end{figure}
 
+The main file used to test the implementations is \texttt{main.cpp}, which contains the test cases and the main function that runs them including the setup of the FreeRTOS scheduler and tasks. The listings\ref{lst:main-code}  show the main function.
+
+\begin{lstlisting}[
+        language=C++,
+        caption={Main function for testing the implementations.},
+        label={lst:main-code}
+    ]
+const std::string messages[] = {
+    "hello world hello",
+    "Oh this? This is just a little something I whipped up.",
+    "Can you crack my code, or will my code crack you? I'll let you find out!"};
+
+CommunicationHandler &communication =
+    CommunicationHandler::instance();
+for (const std::string &message : messages)
+{
+    communication.receiveRequest(
+        cppcodec::base64_rfc4648::encode(message));
+}
+\end{lstlisting}
+
+\subsubsubheading{Error handling test cases}
+In order to test the error handling of the implementations, and to ensure that the system behaves correctly according to the requirements, an alternative main function was created that sends invalid requests to the system in order to test the error handling of the implementations. The listings\ref{lst:main-error-code}  show the main function that is implemented in \texttt{main\_error\_cases.cpp}.
+
+\begin{lstlisting}[
+        language=C++,
+        caption={Main function for testing the error handling of the implementations.},
+        label={lst:main-error-code}
+    ]
+const std::string message1 =
+    "This will not be base64 encoded";
+const std::string message2 = "one one two two";
+const std::string message3 = "";
+
+CommunicationHandler &communication =
+    CommunicationHandler::instance();
+
+communication.receiveRequest(message1);
+communication.receiveRequest(
+    cppcodec::base64_rfc4648::encode(message2));
+communication.receiveRequest(
+    cppcodec::base64_rfc4648::encode(message3));
+\end{lstlisting}
+
+Running the error handling test cases produced the following output in the SDK console, shown in \cref{fig:sdk-error-results}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.65\textheight,keepaspectratio]{figures/sdk_error_screenshot.png}
+    \caption{SDK output for the error handling test cases.}
+    \label{fig:sdk-error-results}
+\end{figure}
+
 \section{Performance comparison}\label{sec:realization:performance-comparison}
 The processor timer measures the software word-frequency algorithm and the
 hardware interval from accelerator start to observed completion. The hardware

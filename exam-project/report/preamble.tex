@@ -78,6 +78,18 @@
 \usepackage{enumitem}
 \setlist{itemsep=1pt, parsep=0pt, topsep=2pt, partopsep=0pt}
 
+
+% =============================================
+% LISTINGS FORMATTING
+% =============================================
+\lstset{
+    language=C++,
+    basicstyle=\ttfamily\footnotesize,
+    frame=single,
+    breaklines=true
+}
+
+
 % ===============================================
 % HEADER AND FOOTER
 % ===============================================
@@ -99,3 +111,9 @@
 % ===============================================
 \newcommand{\university}{Aarhus University}
 \newcommand{\department}{ECE / Nat Tech}
+
+\newcommand{\subsubsubheading}[1]{%
+    \par\medskip
+    \noindent\textbf{#1}\par
+    \smallskip
+}
