@@ -70,48 +70,44 @@ in the report.
 \end{longtable}
 
 \section{Strengths and weaknesses}
-In this report, the strengths of the project include a clear separation of
-concerns between software and hardware implementations, effective use of
-FreeRTOS for task scheduling, and successful deployment on the ZYBO board. The
-design and implementation of the pipeline architecture allowed for concurrent
-processing, which is a significant strength in terms of performance. While the
-use of the Active Object pattern facilitated the communication between the
-software and the hardware-accelerated components. This showcases the usage of
-hadrware/software co-design principles and the benefits of hardware
-acceleration for specific tasks.
+The project includes clear separation of concerns between software and hardware
+implementations, effective use of FreeRTOS for task scheduling, and successful
+deployment on the ZYBO board. The design and implementation of the pipeline
+architecture allows for concurrent processing, which is a significant strength
+in terms of performance. Use of the Active Object pattern eases
+hardware/software codesign by managing communication between the software and
+the hardware-accelerated components and the system showcases performance
+benefits of hardware acceleration for specific tasks.
 
-There is also a potential security advantage in using hardware acceleration, as
-it can be reasoned that hardware implementations are less susceptible to
-certain types of attacks compared to software implementations. Also the
-protection of the integrity of the algorithm can be better ensured in hardware,
-as it is more difficult to tamper with the hardware implementation compared to
-software code. Greater security on hardware is an assumption, not formally
-measured, but the reasoning is based on the fundamental differences between
-software and hardware acceleration. Decompilation and direct security
-assessment are outside the scope of this project.
+A potential security advantage is that the HLS IP core may be harder to
+reverse-engineer than the ARM software implementation. ARM software can be
+inspected at source level or decompiled from its executable, while the HLS
+design is synthesized into FPGA logic represented by LUT and flip-flop
+configuration, making the SecretAlgorithm harder to extract. This is a reasoned
+expectation, not a measured result or a security guarantee. The hardware can
+still be analyzed or modified, and this project does not assess its resistance
+to reverse engineering or tampering.
 
-However, there are also weaknesses that need to be addressed. The performance
-comparison revealed that the hardware implementation did not outperform the
-software implementation in testing, but was reasoned to be faster after clock
-normalization. This however, needs further verification and testing to confirm
-the performance benefits of the hardware implementation. Additionally, the
-project could benefit from more extensive testing and benchmarking to validate
-the requirements and objectives, particularly in terms of handling edge cases
-and ensuring identical results between the two implementations.
+However, there are also weaknesses that need to be addressed. Due to the
+projects test setup, comparison between the hardware and software
+implementations at the same clock frequency was not performed. Hardware is
+reasoned to be faster after clock normalization, but this has not been
+empirically verified. Additionally, extensive systematic performance evaluation
+such as measuring latency, throughput, and resource usage is necessary to draw
+concrete conclusions.
 
-Further more the Active Object pattern, while effective for controlling
+Furthermore, the Active Object pattern, while effective for controlling
 ordering in the processing pipeline, may introduce a bottleneck that limits the
 full parallel execution of the algorithm. This could potentially hinder the
 performance gains expected from hardware acceleration.
 
 \section{Future work}
-The future work for this project could focus on several areas. Firstly, further
-testing and validation of the hardware implementation is necessary to confirm
-its performance benefits over the software implementation. This includes
-testing with larger datasets and more complex inputs to evaluate the
-scalability and robustness of the system. Here latency, throughput, and
-concurrency capacity should be measured and evaluated to determine the
-effectiveness of the system.
+Future work would involve further testing and validation of the hardware
+implementation to confirm its performance benefits over the software
+implementation. This includes testing with larger datasets and more complex
+inputs to evaluate the scalability and robustness of the system. Here latency,
+throughput, and concurrency capacity should be measured and evaluated to
+determine the effectiveness of the system.
 
 Further more, the hls implementation could be optimized to improve performance
 and reduce resource usage. This could involve exploring different optimization
