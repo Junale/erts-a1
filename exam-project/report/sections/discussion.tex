@@ -4,70 +4,79 @@ on the assessment of the requirements and assignment objectives, the strengths
 and weaknesses of the project, and potential future work.
 
 \section{Requirements and assignment assessment}
-% \textit{TODO: Identify met, partially met, and unverified objectives.}
-For the requirements assessment, the following
-table~\ref{tab:requirements_assessment} summarizes the functional and
-non-functional requirements and their assessment based on the evidence provided
-in the report.
+For the requirements assessment, the following table~\ref{tab:requirements_assessment} summarizes the functional and non-functional requirements and their assessment based on the evidence provided in the report.
 
-% TODO: These requirements fail in places where we haven't verified with test and report sections so those should be added for failing tests
 \begin{longtable}{|p{0.25\textwidth}|p{0.38\textwidth}|p{0.27\textwidth}|}
     \caption{Functional and non-functional requirements assessment}
-    \label{tab:requirements_assessment}                                                                                   \\
+    \label{tab:requirements_assessment}                                                                                                                                                                     \\
     \hline
-    \textbf{Requirement}                        & \textbf{Assessment}        & \textbf{Evidence}                          \\
+    \textbf{Requirement}                        & \textbf{Assessment}                                                                                          & \textbf{Evidence}                          \\
     \hline
     \endfirsthead
 
     \hline
-    \textbf{Requirement}                        & \textbf{Assessment}        & \textbf{Evidence}                          \\
+    \textbf{Requirement}                        & \textbf{Assessment}                                                                                          & \textbf{Evidence}                          \\
     \hline
     \endhead
 
     \hline
-    \multicolumn{3}{r}{\textit{Continued on next page}}                                                                   \\
+    \multicolumn{3}{r}{\textit{Continued on next page}}                                                                                                                                                     \\
     \endfoot
 
     \hline
     \endlastfoot
 
-    FR-01: Accept Base64 input                  & Met                        & Board implementation. Testing showcased in
-    section~\ref{sec:realization:board-testing}                                                                           \\ \hline
-
-    FR-02: Decode and reject invalid Base64     & Partially verified         & Decoder
-    implementation; insufficient test evidence                                                                            \\ \hline
-
-    FR-03: Software and hardware processing     & Met                        & Both implementations are
-    functional. Testing showcased in section~\ref{sec:realization:board-testing}                                          \\
+    FR-01: Accept Base64 input
+                                                & Met
+                                                & Design and realization. Testing showcased in section~\ref{sec:realization:board-testing}                                                                  \\
     \hline
 
-    FR-04: Find most frequent word              & Met                        & Three reported test cases. Showcased in
-    section~\ref{sec:realization:board-testing}                                                                           \\ \hline
+    FR-02: Decode and reject invalid Base64
+                                                & Met
+                                                & Decoder design. Test cases showcased in section~\ref{sec:realization:error-handling-cases}                                                                \\
+    \hline
 
-    FR-05: Return SecretCode                    & Met                        & Three reported test cases. Showcased in
-    section~\ref{sec:realization:board-testing}                                                                           \\ \hline
+    FR-03: Software and hardware processing     & Met                                                                                                          & Both implementations are
+    functional. Testing showcased in section~\ref{sec:realization:board-testing}                                                                                                                            \\
+    \hline
 
-    FR-06: Handle empty input and ties          & Not sufficiently verified  & Error-handling
-    design                                                                                                                \\ \hline
+    FR-04: Find most frequent word              & Met                                                                                                          & Three reported test cases. Showcased in
+    section~\ref{sec:realization:board-testing}                                                                                                                                                             \\ \hline
 
-    NFR-01: ARM and FPGA implementations        & Met                        & ZYBO deployment. Described in the
-    realization section.                                                                                                  \\ \hline
+
+    FR-05: Return SecretCode                    & Met                                                                                                          & Three reported test cases. Showcased in
+    section~\ref{sec:realization:board-testing}                                                                                                                                                             \\ \hline
+
+    FR-06: Handle empty input and ties
+                                                & Met
+                                                & Error-handling design and realization. See section~\ref{sec:realization:error-handling-cases}                                                             \\
+    \hline
+
+    NFR-01: ARM and FPGA implementations        & Met                                                                                                          & ZYBO deployment. Described in the
+    realization section.                                                                                                                                                                                    \\ \hline
 
     NFR-02: Hardware faster than software       & Not met in measured tests;
     conditionally estimated after normalization & Performance comparison
-    section~\ref{sec:realization:performance-comparison}                                                                  \\ \hline
+    section~\ref{sec:realization:performance-comparison}                                                                                                                                                    \\ \hline
 
-    NFR-03: Identical results                   & Met                        & Board tests showcases same result for both
-    implementations. See section~\ref{sec:realization:board-testing}.                                                     \\ \hline
 
-    NFR-04: Identical word rules                & Needs further verification & Shared algorithm
-    specification                                                                                                         \\ \hline
+    NFR-03: Identical results                   & Met                                                                                                          & Board tests showcases same result for both
+    implementations. See section~\ref{sec:realization:board-testing}.                                                                                                                                       \\ \hline
 
-    NFR-05: Measurement boundaries              & Partially met/unclear      & Shared algorithm
-    specification                                                                                                         \\ \hline
+    NFR-04: Identical word rules
+                                                & Met
+                                                & Shared algorithm specification as specified in the realization of HLS and Software implementation                                                         \\
+    \hline
 
-    NFR-06: Concurrent processing               & Met                        & Pipeline and Active Object design. Along
-    with the use of FreeRTOS.                                                                                             \\ \hline
+    NFR-05: Measurement boundaries
+                                                & Met
+                                                & HardwareRequestMethod and SoftwareRequestMethod. Explained in realization. See source code for more details.                                              \\
+    \hline
+
+    NFR-06: Concurrent processing
+                                                & Met
+                                                & Pipeline and Active Object design. Along with the use of FreeRTOS.                                                                                        \\
+    \hline
 \end{longtable}
 
 \section{Strengths and weaknesses}
