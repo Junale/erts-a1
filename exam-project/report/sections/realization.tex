@@ -1,4 +1,3 @@
-
 \chapter{Realization}
 This chapter describes the realization of the project, including the setup of
 the hardware and software implementations, testing on the ZYBO board, and
@@ -151,6 +150,35 @@ implementation as follows:
 The hardware request invokes the synthesized IP core. The two paths use
 separate buffers, but the same algorithm. Please see the source code for
 details.
+
+\subsection{FreeRTOS Scheduler Configuration and Task Scheduling}
+\label{subsec:freertos-scheduling}
+
+The application uses the standard FreeRTOS scheduler, which is started
+from the \texttt{main()} function using
+\texttt{vTaskStartScheduler()}. The FreeRTOS configuration enables
+preemptive scheduling through
+\texttt{configUSE\_PREEMPTION = 1}. Consequently, a higher-priority
+ready task can preempt a lower-priority running task.
+
+The application's processing tasks are created dynamically using
+\texttt{xTaskCreate()}. The task creation calls assign the priority
+\texttt{tskIDLE\_PRIORITY + 1}, meaning that the application tasks
+using this configuration have equal priority. Therefore, the
+application does not establish an explicit priority hierarchy
+between its processing stages (decoder, algorithm, result).
+
+The scheduler operates with a tick frequency of 100~Hz, corresponding
+to a tick interval of 10~ms. This setting determines the resolution
+of tick-based timing operations, but does not restrict task switching
+to tick boundaries.
+
+Tasks may become blocked while waiting for messages from queues or
+synchronization events. When this happens, other ready tasks can
+execute. The application also uses an activation queue to serialize
+software and hardware algorithm requests. As a result, different
+processing stages can make progress concurrently, while algorithm
+requests are executed sequentially by the algorithm scheduler task.
 
 \section{Board testing and results}\label{sec:realization:board-testing}
 The program was run with several different strings to check that it produced
